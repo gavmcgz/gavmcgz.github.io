@@ -219,6 +219,17 @@ var homePageData = {
             linkURL: 'parks',
             bggLink: 'https://boardgamegeek.com/geeklist/272024/item/7652997#item7652997',
             tags: []
+        },
+        {
+            name: 'Ezra & Nehemiah',
+            pageTitle: 'Ezra & Nehemiah Setup Helper',
+            id: 'ezranehemiah',
+            type: 'Setup Helper',
+            img: 'ezra-and-nehemiah.jpg',
+            linkType: 'internal',
+            linkURL: 'ezranehemiah',
+            bggLink: 'https://boardgamegeek.com/boardgame/386368/ezra-and-nehemiah',
+            tags: []
         }
     ]
 }

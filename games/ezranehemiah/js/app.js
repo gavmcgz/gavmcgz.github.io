@@ -1,0 +1,449 @@
+/* Ezra and Nehemiah setup helper: screens and state. */
+(function () {
+  'use strict';
+  var D = window.EN_DATA, L = window.EN_LOGIC;
+  var KEY = 'en-setup-v1';
+  var app = document.getElementById('app');
+  var STEPS = [['rubble', 'Rubble'], ['scrolls', 'Scroll tiles'], ['altar', 'Altar Card']];
+
+  var state = load() || { players: '4', promos: { a: false, b: false, c: false }, view: 'home', step: 'rubble',
+    zoomed: false, rubble: null, scrolls: null, altar: null, stale: false };
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode: carry on unsaved */ }
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  function pct(n) { return (n * 100).toFixed(3) + '%'; }
+
+  // ---- Drawing -----------------------------------------------------------
+  function drawAll() {
+    state.rubble = L.drawRubble(state.players);
+    state.scrolls = L.drawScrolls(state.promos);
+    state.altar = L.drawAltar(state.promos);
+    state.stale = false;
+  }
+  // After a promo change: redraw anything that uses a pack no longer ticked,
+  // and flag the rest so the user can choose to draw again.
+  function promosChanged() {
+    var ok = function (pack) { return !pack || state.promos[pack]; };
+    if (state.scrolls) {
+      var bad = state.scrolls.some(function (row) { return row.some(function (id) { return !ok(D.TILES[id].pack); }); });
+      if (bad) state.scrolls = L.drawScrolls(state.promos); else state.stale = true;
+    }
+    if (state.altar) {
+      var side = D.ALTAR.filter(function (a) { return a.id === state.altar; })[0];
+      if (!ok(side.pack)) state.altar = L.drawAltar(state.promos); else state.stale = true;
+    }
+    save(); render();
+  }
+
+  // ---- Shared pieces -----------------------------------------------------
+  function packsHtml() {
+    return '<div class="packs">' + D.PACKS.map(function (p) {
+      return '<div class="pack"><div class="packrow"><label><input type="checkbox" data-pack="' + p.id + '"' + (state.promos[p.id] ? ' checked' : '') + '>' +
+        '<span class="name">' + esc(p.name) + '</span></label>' +
+        '<button type="button" class="icon-btn" data-pack-info="' + p.id + '" aria-label="Show everything in ' + esc(p.name) + '"><span class="q">?</span></button></div>' +
+        '</div>';
+    }).join('') + '</div>';
+  }
+  function segHtml() {
+    return '<div class="seg" role="group" aria-label="Players">' + ['1-2', '3', '4'].map(function (p) {
+      return '<button type="button" data-players="' + p + '" aria-pressed="' + (state.players === p) + '">' + p + '</button>';
+    }).join('') + '</div>';
+  }
+  function cube(k) { return '<span class="cube cube--' + k + '" title="' + D.RESOURCES[k].name + '"></span>'; }
+
+  // ---- Home --------------------------------------------------------------
+  function homeHtml() {
+    var has = !!state.rubble;
+    return '<div class="home">' +
+      '<div class="group"><div class="eyebrow">Setup helper</div><h1>Ezra &amp; Nehemiah</h1>' +
+      '<p class="muted">Randomises the scroll tiles, the rubble on the walls and the Altar Card.</p></div>' +
+      '<div class="group"><h2>Players</h2>' + segHtml() + '</div>' +
+      '<div class="group"><h2>Promos you own</h2>' + packsHtml() +
+      '</div>' +
+      '<div class="spacer"></div><div class="actions">' +
+      '<button type="button" class="btn btn--primary btn--big" data-act="new">' + (has ? 'New setup' : 'Start setup') + '</button>' +
+      (has ? '<button type="button" class="btn btn--big" data-act="resume">Back to the current setup</button>' : '') +
+      '</div><div class="group"><h2>Reference</h2><div class="refs">' +
+      '<button type="button" class="btn" data-ref="cards">Character Cards</button>' +
+      '<button type="button" class="btn" data-ref="walls">Wall Card benefits</button>' +
+      '<button type="button" class="btn" data-ref="tiles">All Scroll Tiles</button></div></div>' +
+      '<a class="sitelink" href="../../" target="_top">&larr; MyAutoma home</a></div>';
+  }
+
+  // ---- Reference: Character Cards ---------------------------------------
+  // Only what is particular to this card; the general rules sit behind the "?" button.
+  function spotText(c, id) {
+    if (id === 'score') return [c.score];
+    return (c.gatekeeper ? ['Pay the Gatekeeper of the ' + c.gate + ' 1 Silver, then take ONE option:'] : []).concat(c.trades);
+  }
+  // A choice of a single option is written as ONE in the text and shown bold and underlined.
+  function rich(t) { return esc(t).replace(/\bONE\b/g, '<strong class="one">ONE</strong>'); }
+  function clarHtml(notes) {
+    return notes && notes.length ? '<div class="clar"><h3>Clarifications</h3><ul>' + notes.map(function (n) {
+      return '<li>' + rich(n[0]) + ' <span class="src">' + esc(n[1]) + '</span></li>'; }).join('') + '</ul></div>' : '';
+  }
+  // Top navigation: Home, then the two sections, then the pages of the section you are in.
+  var HOME_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 3.5 20.5 11"/><path d="M5.5 9.5V20h4.8v-5.5h3.4V20h4.8V9.5"/></svg>';
+  function navHtml(cat, subs) {
+    var cur = function (on) { return on ? ' aria-current="step"' : ''; };
+    return '<div class="topbar"><button type="button" class="btn navhome" data-act="home" aria-label="Home">' + HOME_ICON + '</button>' +
+      '<div class="steps cats"><button type="button" data-cat="setup"' + cur(cat === 'setup') + '>Setup</button>' +
+      '<button type="button" data-cat="ref"' + cur(cat === 'ref') + '>Reference</button></div>' +
+      '<div class="steps subs">' + subs + '</div></div>';
+  }
+  function refTop(title) {
+    var tab = function (id, label) { return '<button type="button" data-ref="' + id + '"' + (state.view === id ? ' aria-current="step"' : '') + '>' + label + '</button>'; };
+    return navHtml('ref', tab('cards', 'Cards') + tab('walls', 'Walls') + tab('tiles', 'Tiles') + tab('promos', 'Promos')) +
+      '<div class="stephead"><div class="txt"><div class="eyebrow">Reference</div><h1>' + title + '</h1></div></div>';
+  }
+  function cardsHtml() {
+    var c = D.CHARACTERS.filter(function (x) { return x.id === state.card; })[0] || D.CHARACTERS[0];
+    return '<div class="setup">' + refTop('Character Cards') +
+      '<p class="small muted">Every player has the same 10 cards. Pick a card to see how it scores at each Sabbath and what its Trade does.</p>' +
+      '<div class="chips" role="group" aria-label="Choose a card">' + D.CHARACTERS.map(function (x) {
+        return '<button type="button" data-card="' + x.id + '" aria-pressed="' + (x.id === c.id) + '"><span>' + x.name + '</span><span class="flags" aria-hidden="true">' +
+          x.banners.map(function (b) { return '<i class="flag flag--' + b + '"></i>'; }).join('') + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="cardhelp"><div class="bigcard"><img src="img/cards/' + c.id + '.webp" alt="The ' + c.name + ' Character Card"></div>' +
+      '<div class="notes">' + D.CARD_SPOTS.map(function (s) {
+        return '<div class="note"><div class="note-head"><b>' + s.title + '</b>' +
+          '<button type="button" class="icon-btn" data-spot-help="' + s.id + '" aria-label="How ' + s.title + ' works"><span class="q">?</span></button></div>' +
+          spotText(c, s.id).map(function (t) { return '<span class="p">' + rich(t) + '</span>'; }).join('') + clarHtml(c.notes[s.id]) + '</div>';
+      }).join('') + '</div></div></div>';
+  }
+
+  // ---- Reference: Wall Cards ---------------------------------------------
+  function wallsHtml() {
+    return '<div class="setup">' + refTop('Wall Card benefits') +
+      '<p class="small muted">Each player has the same 12 Wall Cards. When you build a Wall you draw 3, place 1 on the board and gain its benefit straight away. ' +
+      'One of the other two goes back on top of your pile and one on the bottom.</p>' +
+      '<div class="wallgrid">' + D.WALL_CARDS.map(function (w) {
+        return '<div class="wallitem"><img src="img/walls/' + w.id + '.webp" alt=""><b>' + esc(w.text) + '</b></div>';
+      }).join('') + '</div></div>';
+  }
+
+  // ---- Reference: every Scroll Tile -------------------------------------
+  function tilesHtml() {
+    var f = D.TILE_FILTERS.filter(function (x) { return x.id === state.filter; })[0];
+    var order = { gold: 0, wood: 1, stone: 2 };
+    var ids = Object.keys(D.TILES).filter(function (id) { return !f || f.tiles.indexOf(id) >= 0; })
+      .sort(function (a, b) { return order[D.TILES[a].type] - order[D.TILES[b].type]; });
+    return '<div class="setup">' + refTop('Scroll Tiles') +
+      '<p class="small muted">Every Scroll Tile in the game, promos included. Pick a symbol to show only the tiles that involve it, and tap a tile to see what it does.</p>' +
+      '<div class="filters" role="group" aria-label="Filter the tiles">' + D.TILE_FILTERS.map(function (x) {
+        return '<button type="button" class="filter' + (x.wide ? ' filter--wide' : '') + '" data-filter="' + x.id + '" aria-pressed="' + (f === x) + '">' +
+          '<img src="img/icons/' + x.id + '.webp" alt=""><span>' + esc(x.name) + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="tilecount"><b>' + (f ? esc(f.name) + ': ' : 'All tiles: ') + ids.length + '</b>' +
+      (f ? '<button type="button" class="btn btn--small" data-filter="' + f.id + '">Show all</button>' : '') + '</div>' +
+      '<div class="tilegrid">' + ids.map(function (id) {
+        var t = D.TILES[id];
+        return '<button type="button" class="tile" data-tile="' + id + '" aria-label="' + esc(t.text) + '"><img src="img/tiles/' + id + '.webp" alt="" loading="lazy">' +
+          '</button>';
+      }).join('') + '</div></div>';
+  }
+
+  // ---- Reference: promos ------------------------------------------------
+  function promosHtml() {
+    var p = D.PACKS.filter(function (x) { return x.id === state.refPack; })[0] || D.PACKS[0];
+    return '<div class="setup">' + refTop('Promos') +
+      '<div class="steps packtabs" role="group" aria-label="Choose a promo">' + D.PACKS.map(function (x) {
+        return '<button type="button" data-pack-tab="' + x.id + '"' + (x === p ? ' aria-current="step"' : '') + '>' + esc(x.name) + '</button>';
+      }).join('') + '</div>' +
+      '<p class="small muted packhint">' + packHint(p) + '</p>' +
+      '<div class="packlist' + (p.id === 'c' ? ' packlist--altar' : '') + '">' + packItems(p.id, true) + '</div></div>';
+  }
+
+  // ---- Setup -------------------------------------------------------------
+  var CHEVRON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function glass(plus) {
+    return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+      '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6' + (plus ? 'M10.5 7.5v6' : '') + '"/></svg>';
+  }
+  function boardHtml(inner, key, plain) {
+    return '<div class="board-wrap' + (plain ? ' is-plain' : '') + '"><div class="board-scroll" id="board-scroll">' +
+      (inner.indexOf('tilestage') > 0 ? inner : '<div class="board stage"><img class="board-bg" src="img/board.webp" alt="">' + inner + '</div>') + '</div>' + (key || '') +
+      '<button type="button" class="pan pan--l" data-pan="-1" aria-label="Show the part of the board to the left" hidden>' + CHEVRON + '</button>' +
+      '<button type="button" class="pan pan--r" data-pan="1" aria-label="Show the part of the board to the right" hidden>' + CHEVRON + '</button></div>';
+  }
+  function zoomBtn() {
+    return '<div class="zoomset" role="group" aria-label="Zoom">' +
+      '<button type="button" class="btn" data-act="zoom-out" aria-label="Zoom out">' + glass(false) + '</button>' +
+      '<button type="button" class="btn" data-act="zoom-in" aria-label="Zoom in">' + glass(true) + '</button></div>';
+  }
+
+  // Board size. Zoomed out, the whole board fits. Zoomed in, it is as tall as
+  // the screen allows and wide enough that three views (left, middle, right) cover it.
+  var anim = 0;
+  function moveBoard(sc, board, toW, toX, animate, done) {
+    cancelAnimationFrame(anim);
+    var fromW = board.offsetWidth, fromX = sc.scrollLeft, t0 = null;
+    var still = !animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function frame(t) {
+      if (t0 === null) t0 = t;
+      var p = still ? 1 : Math.min(1, (t - t0) / 340), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      board.style.width = (fromW + (toW - fromW) * e) + 'px';
+      sc.scrollLeft = fromX + (toX - fromX) * e;
+      if (p < 1) anim = requestAnimationFrame(frame); else { updatePan(); if (!still && done) done(); }
+    }
+    if (still) frame(0); else anim = requestAnimationFrame(frame);
+  }
+  function layoutBoard(animate, keep) {
+    var sc = document.getElementById('board-scroll');
+    if (!sc) return;
+    var board = sc.querySelector('.stage'), cw = sc.clientWidth, zoomed = !!state.zoomed;
+    var top = sc.getBoundingClientRect().top + window.scrollY;
+    var tiles = board.classList.contains('tilestage'), ratio = board.offsetWidth / board.offsetHeight;
+    var fit = tiles ? cw : Math.min(cw, Math.max(Math.min(cw, 320), (window.innerHeight - 190) * ratio));
+    var z = Math.min(tiles ? 4 : 2.6, Math.max(tiles ? 1.2 : 1.3, (window.innerHeight - top - 14) / (cw / ratio)));
+    var toW = Math.round(zoomed ? cw * z : fit), nowW = board.offsetWidth;
+    var frac = keep != null ? keep : nowW > cw + 1 ? sc.scrollLeft / (nowW - cw) : 0.5;
+    sc.parentNode.classList.toggle('is-zoomed', zoomed);
+    document.querySelectorAll('[data-act="zoom-in"]').forEach(function (b) { b.disabled = zoomed; });
+    document.querySelectorAll('[data-act="zoom-out"]').forEach(function (b) { b.disabled = !zoomed; });
+    // Once the animation ends, measure again: a page scrollbar may have come or gone.
+    moveBoard(sc, board, toW, Math.max(0, toW - cw) * frac, animate, function () { layoutBoard(false); });
+    // Zoomed out and filling the frame: hand the width back to CSS so the edges always line up.
+    if (!animate && !zoomed && fit >= cw) { board.style.width = ''; sc.scrollLeft = 0; }
+  }
+  function updatePan() {
+    var sc = document.getElementById('board-scroll'), l = document.querySelector('.pan--l'), r = document.querySelector('.pan--r');
+    if (!sc || !l) return;
+    var max = sc.scrollWidth - sc.clientWidth;
+    l.hidden = !state.zoomed || sc.scrollLeft <= 4; r.hidden = !state.zoomed || sc.scrollLeft >= max - 4;
+  }
+  function pan(dir) {
+    var sc = document.getElementById('board-scroll'), board = sc.querySelector('.stage'), max = sc.scrollWidth - sc.clientWidth, x = sc.scrollLeft;
+    var n = Math.max(3, Math.ceil(sc.scrollWidth / sc.clientWidth - 0.05)), stops = [];
+    for (var i = 0; i < n; i++) stops.push(max * i / (n - 1));
+    var to = dir > 0
+      ? stops.filter(function (v) { return v > x + 4; })[0]
+      : stops.filter(function (v) { return v < x - 4; }).pop();
+    if (to !== undefined) moveBoard(sc, board, board.offsetWidth, to, true);
+  }
+
+  function rubbleHtml() {
+    var r = state.rubble, cells = '';
+    // Corner gates: left/top edge, size; x0-x1 and y0-y1 are the runs between them.
+    var G = { left: 0.8, top: 1.4, w: 10.6, h: 15.4, x0: 11.4, x1: 88.6, y0: 16.8, y1: 83.2, gap: 0.3, gapY: 0.46 };
+    r.spaces.forEach(function (sp) {
+      var wall = D.WALLS.filter(function (w) { return w.id === sp.wall; })[0];
+      // Spaces are spread evenly between the corner gates (all numbers are % of the board).
+      var horiz = sp.wall === 'top' || sp.wall === 'bottom', n = wall.counts.length;
+      var cw = (G.x1 - G.x0 - G.gap * (n + 1)) / n, ch = (G.y1 - G.y0 - G.gapY * (n + 1)) / n;
+      var box = horiz
+        ? 'left:' + (G.x0 + G.gap + sp.index * (cw + G.gap)).toFixed(3) + '%;top:' + (sp.wall === 'top' ? G.top : G.y1) + '%;width:' + cw.toFixed(3) + '%;height:' + G.h + '%'
+        : 'left:' + (sp.wall === 'left' ? G.left : G.x1) + '%;top:' + (G.y0 + G.gapY + sp.index * (ch + G.gapY)).toFixed(3) + '%;width:' + G.w + '%;height:' + ch.toFixed(3) + '%';
+      // The panel as it is really printed on the board (% of the board), used by the Show board view.
+      var real = horiz
+        ? '--rl:' + (13.75 + sp.index * 7.32).toFixed(2) + '%;--rt:' + (sp.wall === 'top' ? 1.7 : 82.1) + '%;--rw:7.06%;--rh:16.2%'
+        : '--rl:' + (sp.wall === 'left' ? 1.1 : 88.35) + '%;--rt:' + (22.7 + sp.index * 11.09).toFixed(2) + '%;--rw:10.55%;--rh:10.45%';
+      var label = sp.status === 'neutral' ? 'Neutral Wall' : sp.status === 'built' ? sp.gate.replace(' ', '<br>') : (sp.gate || '');
+      var short = sp.status === 'neutral' ? 'Neutral' : sp.gate ? sp.gate.split(' ')[0] : '';
+      var cls = 'cell' + (horiz ? ' cell--v' : '') + (sp.status === 'neutral' ? ' cell--neutral' : sp.status === 'built' ? ' cell--built' : sp.gate ? ' cell--gate' : '');
+      var said = wall.name + ', space ' + (sp.index + 1) + (sp.gate ? ' (' + sp.gate + ')' : '') + ': ' +
+        (sp.cubes.length ? sp.cubes.map(function (k) { return D.RESOURCES[k].name; }).join(', ') : sp.status === 'built' ? 'gate to build' : label);
+      cells += '<div class="' + cls + '" style="' + box + ';' + real + '"' + (sp.index === 0 ? ' data-wall="' + sp.wall + '"' : '') + ' role="img" aria-label="' + esc(said) + '">' +
+        (sp.cubes.length ? '<div class="cubes' + (sp.cubes.length === 3 ? ' cubes--3' : '') + '">' + sp.cubes.map(cube).join('') + '</div>' : '') +
+        (label ? '<span class="cell-label">' + label + '</span><span class="cell-label short">' + short + '</span>' : '') + '</div>';
+    });
+    [['Sheep Gate', '0.8%', '1.4%', 1.1, 1.7], ['Horse Gate', '88.6%', '1.4%', 86.9, 1.7], ['Old Gate', '0.8%', '83.2%', 1.1, 78.2], ['Fountain Gate', '88.6%', '83.2%', 86.9, 78.2]].forEach(function (c) {
+      cells += '<div class="cell cell--gate" style="left:' + c[1] + ';top:' + c[2] + ';width:10.6%;height:15.4%;--rl:' + c[3] + '%;--rt:' + c[4] + '%;--rw:12%;--rh:20.1%"><span class="cell-label">' + c[0] + '</span><span class="cell-label short">' + c[0].split(' ')[0] + '</span></div>';
+    });
+    // Setup reminders, drawn in the same style as the spaces they are about.
+    // 1-2 players: two reminders share a row above the board. 3 players: the one reminder sits beside the buttons.
+    var hintN = '<div class="hint cell cell--neutral"><span>Neutral Wall Cards go here.</span></div>';
+    var hints = r.players === '1-2' ? '<div class="hints">' + hintN +
+      '<div class="hint cell cell--built"><span>Muster &amp; East Gate cards go here, turned over.</span></div></div>' : '';
+    var key = '<div class="keys"><div class="key" aria-label="Resource colours">' + ['S', 'W', 'G', 'C'].map(function (k) {
+      return '<span>' + cube(k) + D.RESOURCES[k].name + '</span>'; }).join('') + '</div></div>';
+    var supply = '<div class="supply"><h3>Main Supply after setup</h3><div class="supply-row">' + ['S', 'W', 'G', 'C'].map(function (k) {
+      return '<span>' + cube(k) + '<span class="nm">' + D.RESOURCES[k].name + '</span><b>' + (D.SUPPLY_EACH + r.leftover[k]) + '</b></span>'; }).join('') + '</div></div>';
+    return stepHead('Rubble on the walls', '',
+        zoomBtn() + '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>' +
+        (r.players === '3' ? hintN : ''),
+        ' tools--row') + hints +
+      // The rubble board always uses the clean view: cubes on the printed spaces, thin outlines, no labels.
+      boardHtml(cells, key, true) + supply;
+  }
+
+  function scrollsHtml() {
+    var stage = '<div class="tilestage stage">' + D.SCROLL_ROWS.map(function (row, ri) {
+      return '<div class="trow">' + state.scrolls[ri].map(function (id, i) {
+        return '<button type="button" class="tile" data-tile="' + id + '" aria-label="' + esc(row.label + ', space ' + (i + 1) + ': ' + D.TILES[id].text) +
+          '"><img src="img/tiles/' + id + '.webp" alt=""><span class="tileq">?</span></button>';
+      }).join('') + '</div>';
+    }).join('') + '</div>';
+    return stepHead('Scroll tiles',
+        'Place each tile faceup on the matching space of the board. Tap a tile to see what it does.',
+        zoomBtn() + '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>') +
+      staleHtml() + boardHtml(stage);
+  }
+
+  function altarHtml() {
+    var side = D.ALTAR.filter(function (a) { return a.id === state.altar; })[0];
+    return stepHead('Altar Card',
+        'Place this side faceup below the Altar and return the other Altar Card to the box.',
+        '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>') +
+      staleHtml() +
+      '<div class="altar">' + altarCardHtml(side, 'The chosen Altar Card side', true) + '</div>';
+  }
+  // An Altar Card with a "?" button that swaps it for the explanation grid.
+  function altarCardHtml(side, alt, foot) {
+    return '<div class="altarcard">' +
+      '<button type="button" class="flipbtn" data-act="flip" aria-expanded="false" aria-label="Explain this Altar Card">' +
+      '<span class="q0" aria-hidden="true">?</span><span class="x" aria-hidden="true">\u2715</span></button>' +
+      '<div class="flipper"><div class="face"><img src="img/altar/' + side.id + '.webp" alt="' + esc(alt) + '"></div>' +
+      '<div class="face face--back" aria-hidden="true">' + judgmentHtml(side, foot) + '</div></div></div>';
+  }
+
+  // The back of the flipped Altar Card: what each of its nine spaces means.
+  function judgmentHtml(side, withFoot) {
+    var all = side.rows.join(' ');
+    var foot = [];
+    if (/Lose \d Food/.test(all)) foot.push('For each Food you cannot lose, lose 2VP instead.');
+    if (/Retrieve/.test(all)) foot.push('A retrieved Trader or Elder must be assigned straight away as a Farmer or Labourer.');
+    return '<div class="jgrid">' + side.rows.map(function (row) {
+      return row.map(function (c) { return '<span class="jcell jcell--' + (c.charAt(0) === '-' ? 'bad' : 'good') + '">' + esc(c.slice(1)) + '</span>'; }).join('');
+    }).join('') + '</div>' + (!withFoot ? '' :
+      '<p class="jfoot">In each Prepare for Sabbath, use the row for the current Round: left if you are behind Zechariah, middle if you are between the Prophets, right if you are ahead of Haggai. ' + foot.join(' ') + '</p>');
+  }
+  function staleHtml() {
+    return state.stale ? '<div class="notice"><span>Your promos changed. Draw the scroll tiles and Altar Card again to mix the new ones in.</span>' +
+      '<button type="button" class="btn" data-act="redraw-promo">Draw both again</button></div>' : '';
+  }
+  function stepHead(title, text, tools, toolsCls) {
+    var n = STEPS.map(function (s) { return s[0]; }).indexOf(state.step) + 1;
+    return '<div class="stephead"><div class="txt"><div class="eyebrow">Step ' + n + ' of 3</div><h1>' + title + '</h1>' +
+      (text ? '<p class="small muted">' + esc(text) + '</p>' : '') + '</div><div class="tools' + (toolsCls || '') + '">' + tools + '</div></div>';
+  }
+  function setupHtml() {
+    var body = state.step === 'rubble' ? rubbleHtml() : state.step === 'scrolls' ? scrollsHtml() : altarHtml();
+    return '<div class="setup">' + navHtml('setup', STEPS.map(function (s, i) {
+      return '<button type="button" data-step="' + s[0] + '"' + (state.step === s[0] ? ' aria-current="step"' : '') + '>' + (i + 1) + '. ' + s[1] + '</button>';
+    }).join('')) + body + '</div>';
+  }
+
+  function render() {
+    // Remember where a zoomed board was scrolled to, so a redraw keeps the same view.
+    // (state.pan is kept up to date by the board's scroll listener, so it also survives a visit to another section.)
+    var keep = state.zoomed && state.pan != null ? state.pan : null;
+    app.innerHTML = state.view === 'home' ? homeHtml() : state.view === 'cards' ? cardsHtml() : state.view === 'walls' ? wallsHtml() : state.view === 'tiles' ? tilesHtml() : state.view === 'promos' ? promosHtml() : setupHtml();
+    document.getElementById('dlg-promos-body').innerHTML = packsHtml();
+    layoutBoard(false, keep);
+    var sc = document.getElementById('board-scroll');
+    if (sc) sc.addEventListener('scroll', function () {
+      updatePan();
+      var max = sc.scrollWidth - sc.clientWidth;
+      if (state.zoomed && max > 1) state.pan = sc.scrollLeft / max;
+    });
+  }
+
+  // ---- Dialogs -----------------------------------------------------------
+  var openPack = null;
+  function packItems(id, cards) {
+    return (id === 'c'
+      ? D.ALTAR.filter(function (a) { return a.pack === 'c'; }).map(function (a) {
+        if (cards) return altarCardHtml(a, 'Promo Altar Card side', false);
+        return '<div class="packitem"><img src="img/altar/' + a.id + '.webp" alt=""><span>Prophets start on spaces ' + a.prophets.join(' and ') + '.</span></div>';
+      })
+      : Object.keys(D.TILES).filter(function (t) { return D.TILES[t].pack === id; }).map(function (t) {
+        return '<div class="packitem"><img src="img/tiles/' + t + '.webp" alt=""><span>' + esc(D.TILES[t].text) +
+          (D.TILES[t].type === 'gold' ? ' <b>Gold back.</b>' : '') + '</span></div>';
+      })).join('');
+  }
+  function packHint(p) {
+    return esc(p.desc) + ' <a class="ext" href="' + p.url + '" target="_blank" rel="noopener">BGG Listing</a>';
+  }
+  function showPack(id) {
+    var p = D.PACKS.filter(function (x) { return x.id === id; })[0];
+    openPack = id;
+    document.getElementById('dlg-pack-title').textContent = p.name;
+    document.getElementById('dlg-pack-hint').innerHTML = packHint(p);
+    document.getElementById('dlg-pack-body').innerHTML = packItems(id);
+    document.getElementById('dlg-pack-own').checked = !!state.promos[id];
+    document.getElementById('dlg-pack').showModal();
+  }
+  function showSpotHelp(id) {
+    var sp = D.CARD_SPOTS.filter(function (x) { return x.id === id; })[0];
+    document.getElementById('dlg-tile-title').textContent = sp.title;
+    document.getElementById('dlg-tile-body').innerHTML = sp.help.map(function (t) { return '<p>' + rich(t) + '</p>'; }).join('');
+    document.getElementById('dlg-tile').showModal();
+  }
+  function showTile(id) {
+    var t = D.TILES[id];
+    document.getElementById('dlg-tile-title').textContent = t.type.charAt(0).toUpperCase() + t.type.slice(1) + ' scroll tile' + (t.pack ? ' (promo)' : '');
+    document.getElementById('dlg-tile-body').innerHTML = '<img src="img/tiles/' + id + '.webp" alt=""><p>' + esc(t.text) + '</p>' +
+      clarHtml(t.notes);
+    document.getElementById('dlg-tile').showModal();
+  }
+  // ---- Events ------------------------------------------------------------
+  // Remember how far down the page each section was scrolled, for when the user comes back to it.
+  function leaveSection() {
+    if (state.view === 'home') return;
+    state.scrollY = state.scrollY || {};
+    state.scrollY[state.view === 'setup' ? 'setup' : 'ref'] = window.scrollY;
+  }
+  window.addEventListener('pagehide', function () { leaveSection(); save(); });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button, [data-close]');
+    if (!t) return;
+    var d = t.dataset;
+    if ('close' in d) { t.closest('dialog').close(); return; }
+    if (d.players) { state.players = d.players; save(); render(); return; }
+    if (d.packInfo) { showPack(d.packInfo); return; }
+    if (d.packTab) { state.refPack = d.packTab; save(); render(); return; }
+    if (d.tile) { showTile(d.tile); return; }
+    if (d.spotHelp) { showSpotHelp(d.spotHelp); return; }
+    if (d.step) { state.step = d.step; state.zoomed = false; state.pan = null; save(); render(); window.scrollTo(0, 0); return; }
+    if (d.pan) { pan(+d.pan); return; }
+    if (d.ref) { leaveSection(); state.ref = state.view = d.ref; save(); render(); window.scrollTo(0, 0); return; }
+    if (d.cat) {
+      if ((d.cat === 'setup') === (state.view === 'setup')) return;
+      leaveSection();
+      state.view = d.cat === 'ref' ? (state.ref || 'cards') : state.rubble ? 'setup' : 'home';
+      save(); render(); window.scrollTo(0, (state.scrollY || {})[state.view === 'setup' ? 'setup' : 'ref'] || 0); return;
+    }
+    if (d.card) { state.card = d.card; save(); render(); return; }
+    if (d.filter) { state.filter = state.filter === d.filter ? null : d.filter; save(); render(); return; }
+    if (d.altar) { state.altar = d.altar; save(); render(); return; }
+    switch (d.act) {
+      case 'new': drawAll(); state.view = 'setup'; state.step = 'rubble'; state.zoomed = false; state.pan = null; break;
+      case 'resume': state.view = 'setup'; break;
+      case 'home': leaveSection(); state.view = 'home'; break;
+      case 'flip':
+        var ac = t.closest('.altarcard'), on = ac.classList.toggle('is-flipped');
+        t.setAttribute('aria-expanded', on); t.setAttribute('aria-label', on ? 'Show the Altar Card' : 'Explain this Altar Card');
+        ac.querySelector('.face--back').setAttribute('aria-hidden', !on);
+        return;
+      case 'zoom-in': case 'zoom-out': state.zoomed = d.act === 'zoom-in'; state.pan = null; save(); layoutBoard(true); return;
+      case 'redraw':
+        if (state.step === 'rubble') state.rubble = L.drawRubble(state.rubble.players);
+        else if (state.step === 'scrolls') state.scrolls = L.drawScrolls(state.promos);
+        else state.altar = L.drawAltar(state.promos);
+        break;
+      case 'redraw-promo': state.scrolls = L.drawScrolls(state.promos); state.altar = L.drawAltar(state.promos); state.stale = false; break;
+      default: return;
+    }
+    save(); render();
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.dataset.pack) { state.promos[t.dataset.pack] = t.checked; promosChanged(); }
+    else if (t.id === 'dlg-pack-own' && openPack) { state.promos[openPack] = t.checked; promosChanged(); }
+  });
+  // Clicking the dark area outside a dialog closes it.
+  document.querySelectorAll('dialog').forEach(function (dlg) {
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+  });
+
+  window.addEventListener('resize', function () { layoutBoard(false); });
+  render();
+})();
