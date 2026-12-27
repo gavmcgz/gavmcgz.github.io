@@ -835,3 +835,5 @@ button.tc:hover { background: rgba(255, 251, 239, .55); }
 .chg-it .chg-d, .chg-it .chg-eq { font-size: 19px; line-height: 1; font-weight: 400; }
 .chg-it .chg-eq { color: var(--ink); }
 .chg-it .chg-now { text-decoration: underline; text-underline-offset: 3px; min-width: 1.2em; }
+/* The slide arrows of a zoomed-in board always sit above the "?" badges of the tiles. */
+.pan { z-index: 5; }
