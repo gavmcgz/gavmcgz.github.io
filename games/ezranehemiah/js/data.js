@@ -56,9 +56,12 @@
     w21: { type: 'wood', text: '1VP now. After Trading, gain 1 Silver or pay to turn over a Development Tile.' },
     w22: { type: 'wood', text: 'Gain 1 Gold after turning over each Development Tile.' },
 
-    s1: { type: 'stone', text: 'Nehemiah. Take his Hero Card, gain its rewards for the current round, then tuck it under your Player Aid.' },
-    s2: { type: 'stone', text: 'Zerubbabel. Take his Hero Card, gain its rewards for the current round, then tuck it under your Player Aid.' },
-    s3: { type: 'stone', text: 'Ezra. Take his Hero Card, gain its rewards for the current round, then tuck it under your Player Aid.' },
+    s1: { type: 'stone', text: 'Nehemiah. Take his Hero Card and gain its rewards once: those for the current round and for any earlier rounds, as shown below. Then tuck it under your Player Aid with only its Banner showing. It gives no more rewards for the rest of the game; only that Banner stays.',
+      hero: ['1 Stone', '1 Gold', 'any 1 Blessing'] },
+    s2: { type: 'stone', text: 'Zerubbabel. Take his Hero Card and gain its rewards once: those for the current round and for any earlier rounds, as shown below. Then tuck it under your Player Aid with only its Banner showing. It gives no more rewards for the rest of the game; only that Banner stays.',
+      hero: ['2 Food', '1 Gold', 'any 1 Blessing'] },
+    s3: { type: 'stone', text: 'Ezra. Take his Hero Card and gain its rewards once: those for the current round and for any earlier rounds, as shown below. Then tuck it under your Player Aid with only its Banner showing. It gives no more rewards for the rest of the game; only that Banner stays.',
+      hero: ['1 Cinders', '1 Gold', 'any 1 Blessing'] },
 
     pa1: { type: 'wood', pack: 'a', text: 'Lose 1VP now. At each Sabbath, score your lowest tucked Character Card twice.' },
     pa2: { type: 'wood', pack: 'a', text: 'Turning over Development Tiles costs 1 fewer resource, or 2 fewer Silver.' },
@@ -77,37 +80,48 @@
 
   // Clarifications gathered from the designers (Sam Macdonald, Shem Phillips) on the
   // BoardGameGeek forums and the Garphill Games Discord, and a few from BGG players.
-  // Each is [text, source]. They are paraphrased, not quoted.
+  // Each is [text, source] or [text, source, [BoardGameGeek thread numbers]]. They are paraphrased, not quoted.
   var DESIGNER_BGG = 'Designer, BoardGameGeek', DESIGNER_DISCORD = 'Designer, Discord', PLAYERS = 'Players on BoardGameGeek';
   // Notes with these two sources were worked out from the rulebook for this helper. They are not designer rulings.
   var RULEBOOK = 'Rulebook', FOLLOWS = 'Follows from the rulebook (not confirmed by a designer)';
   var NOTES = {
-    g1: [['Resources are converted to Silver first (the first step of final scoring), then this tile scores the total.', PLAYERS + ', citing rulebook p.29']],
-    g2: [['Your lowest Blessing Marker decides it. With 5 Purple, 3 Red and 4 Orange you score 3VP. All three maxed out scores 6VP.', PLAYERS]],
+    g1: [['Resources are converted to Silver first (the first step of final scoring), then this tile scores the total.', PLAYERS + ', citing rulebook p.29', [3444895]]],
+    g2: [['Your lowest Blessing Marker decides it. With 5 Purple, 3 Red and 4 Orange you score 3VP. All three maxed out scores 6VP.', PLAYERS, [3338129]]],
     g3: [['Gatekeepers are Workers on the Main Board, so they count, including the ones placed on corner Gates during setup.', FOLLOWS + '; matches the designer answers for the Lookout and the Gates and Walls tile']],
-    g4: [['The Gatekeeper you placed on a corner Gate during setup counts as well.', DESIGNER_BGG + ' and Discord']],
-    g8: [['After the final Sabbath you always have exactly 1 card left in your hand, and that is the card scored.', PLAYERS]],
+    g4: [['The Gatekeeper you placed on a corner Gate during setup counts as well.', DESIGNER_BGG + ' and Discord', [3309133, 3345794]]],
+    g8: [['After the final Sabbath you always have exactly 1 card left in your hand, and that is the card scored.', PLAYERS, [3753836]],
+      ['The last card you tuck still comes from the cards on your Player Board, not from your hand.', PLAYERS, [3753836]]],
+    w2: [['Without this tile every Gatekeeper must be fed, including the ones you placed during setup.', DESIGNER_BGG, [3316246]]],
     w4: [['It counts Tent moves across your whole turn, even from different sources (such as a Blue action plus a Development Tile).', DESIGNER_DISCORD],
       ['It triggers once per turn, and also once in each Prepare for Sabbath phase.', DESIGNER_DISCORD]],
+    w6: [['You gain the Altar Track rewards you move onto or pass, as with any other Altar move.', DESIGNER_BGG, [3419757]]],
     w9: [['The Auxiliary Action can be turning over a Development Tile instead of Trading.', DESIGNER_DISCORD],
-      ['If you Trade, choose from the gate Trades on your visible Character Cards. Trader tiles are not what this means.', DESIGNER_BGG]],
+      ['If you Trade, choose from the gate Trades on your visible Character Cards. Trader tiles are not what this means.', DESIGNER_BGG, [3557601]]],
+    w11: [['The Scribe you place to take this tile does not trigger it. It works from your next Scribe onwards.', PLAYERS + ', citing the rulebook', [3429665]]],
     w12: [['Gatekeepers placed on corner Gates during setup do not trigger this, because nobody has the tile yet.', FOLLOWS]],
-    w14: [['Only Wall Cards that have been built count. A Blessing printed on an empty Wall space of the board does not.', DESIGNER_BGG],
-      ['The Wall must be immediately next to the one you just built.', DESIGNER_BGG]],
-    w15: [['The golden spaces are every third space of the Altar Track. They give nothing without this tile.', DESIGNER_BGG]],
-    w16: [['The 2 extra Banners can be any colour. They do not have to match the Elder you placed.', DESIGNER_BGG + ' and Discord'],
+    w14: [['Only Wall Cards that have been built count. A Blessing printed on an empty Wall space of the board does not.', DESIGNER_BGG, [3355811]],
+      ['The Wall must be immediately next to the one you just built.', DESIGNER_BGG, [3355811]]],
+    w15: [['The golden spaces are every third space of the Altar Track. They give nothing without this tile.', DESIGNER_BGG, [3294669, 3173274]]],
+    w16: [['The 2 extra Banners can be any colour. They do not have to match the Elder you placed.', DESIGNER_BGG + ' and Discord', [3449615]],
       ['It only works for Elders placed after you have the tile, not one you already placed earlier in the same turn.', DESIGNER_DISCORD]],
-    w21: [['Normally you may do only ONE of these on a turn: Trade, or turn over a Development Tile. With this tile you can do both.', DESIGNER_BGG],
-      ['You must actually make a Trade to gain the Silver.', PLAYERS + ' (not confirmed by a designer)']],
-    s1: [['Taken in a later round, you gain the rewards for that round and for the earlier rounds too.', DESIGNER_DISCORD + ' (asked about Ezra)']],
-    s2: [['Taken in a later round, you gain the rewards for that round and for the earlier rounds too.', DESIGNER_DISCORD + ' (asked about Ezra)']],
-    s3: [['Taken in a later round, you gain the rewards for that round and for the earlier rounds too.', DESIGNER_DISCORD],
-      ['His Blue Banner counts straight away, so it can pay for a Tent move in the same action.', DESIGNER_DISCORD]],
-    pa3: [['You may spend Silver purely for this, any number of times, on any Main Action. Nothing else needs to cost Silver.', DESIGNER_BGG],
-      ['Silver you spend on other effects does not count towards it.', DESIGNER_BGG]],
-    pa5: [['This applies to building only, not to clearing rubble.', PLAYERS]],
-    pa6: [['It works on the same turn you take the tile.', DESIGNER_BGG]],
-    pb1: [['The golden spaces are every third space of the Altar Track.', DESIGNER_BGG + ' (answered for the Carpenter and another tile)']],
+    w21: [['Normally you may do only ONE of these on a turn: Trade, or turn over a Development Tile. With this tile you can do both.', DESIGNER_BGG, [3316246, 3492221]],
+      ['You must actually exchange something. Choosing to Trade but swapping nothing does not earn the Silver.', DESIGNER_BGG, [3330021]],
+      ['Turning over a Development Tile this way costs the normal amount. There is no discount.', DESIGNER_BGG, [3330021]]],
+    s1: [['Taken in a later round, you gain the rewards for that round and for the earlier rounds too.', DESIGNER_BGG + ' and Discord', [3282997]],
+      ['The rewards are gained once, when you take the card. Its Banner then lasts for the rest of the game, and counts on the turn you take it.', DESIGNER_BGG, [3282997, 3311138]],
+      ['You may hold more than one Hero Card.', PLAYERS, [3364534]]],
+    s2: [['Taken in a later round, you gain the rewards for that round and for the earlier rounds too.', DESIGNER_BGG + ' and Discord', [3282997]],
+      ['The rewards are gained once, when you take the card. Its Banner then lasts for the rest of the game, and counts on the turn you take it.', DESIGNER_BGG, [3282997, 3311138]],
+      ['You may hold more than one Hero Card.', PLAYERS, [3364534]]],
+    s3: [['Taken in a later round, you gain the rewards for that round and for the earlier rounds too.', DESIGNER_BGG + ' and Discord', [3282997]],
+      ['The rewards are gained once, when you take the card. Its Banner then lasts for the rest of the game.', DESIGNER_BGG, [3282997, 3311138]],
+      ['His Blue Banner counts straight away, so it can pay for a Tent move in the same action.', DESIGNER_BGG + ' and Discord', [3311138]],
+      ['You may hold more than one Hero Card.', PLAYERS, [3364534]]],
+    pa3: [['You may spend Silver purely for this, any number of times, on any Main Action. Nothing else needs to cost Silver.', DESIGNER_BGG, [3309177]],
+      ['Silver you spend on other effects does not count towards it.', DESIGNER_BGG, [3309177]]],
+    pa5: [['This applies to building only, not to clearing rubble.', PLAYERS, [3407917]]],
+    pa6: [['It works on the same turn you take the tile.', DESIGNER_BGG, [3334162]]],
+    pb1: [['The golden spaces are every third space of the Altar Track.', DESIGNER_BGG + ' (answered for the Carpenter and another tile)', [3294669, 3173274]]],
     pb3: [['Walls only. Gates you have built are not Walls, so their benefits cannot be chosen.', FOLLOWS + '; the rulebook always names Gates and Walls separately']]
   };
   Object.keys(NOTES).forEach(function (id) { TILES[id].notes = NOTES[id]; });
@@ -266,11 +280,12 @@
       'You tuck 1 card in Rounds 1 and 3, and 2 cards in Round 2, chosen from the 6 cards on your Player Board.'] },
     { id: 'trade', title: 'Trade', help: [
       'Trading is an Auxiliary Action (1 per turn), and you can only use a card\u2019s Trade on the turn you play that card. A tucked card loses its Trade.',
+      'You may Trade before, after or part-way through your Main Action, and use what you gain to finish that action.',
       'Cards with a loop symbol are Trades for Silver with no Gatekeeper to pay. The loop means no limit: use the Trade as many times as you like in the same action.',
       'On the other cards you first pay 1 Silver to the Gatekeeper of the named Gate, then take ONE of the two options, once. Any Silver spent on the option itself goes to the Main Supply.'] }
   ];
   // Card clarifications, in the same [text, source] form as the Scroll Tile notes.
-  var THEME = ['The gate name on this card is only there for theme. It has no effect on the Trade.', DESIGNER_DISCORD];
+  var THEME = ['The gate name on this card is only there for theme. It has no effect on the Trade.', DESIGNER_DISCORD + '; ' + PLAYERS + ', liked by S J Macdonald', [3308720, 3350077]];
   var NEUTRAL = ['If this gate is a neutral one (as in a 2-player game), there is no Gatekeeper to pay, so the 1 Silver Gatekeeper fee goes to the Main Supply instead. You then pay for the Trade option as normal.', DESIGNER_DISCORD];
   var UNBUILT = ['If the named Gate has not been built yet, the 1 Silver goes on its Gate Card beside the board. Whoever builds that Gate takes the Silver.', RULEBOOK + ', Trade and building a Gate'];
   var OWN_GATE = ['If your own Gatekeeper is on the named Gate, you do not pay the 1 Silver.', RULEBOOK + ', Trade'];
@@ -279,14 +294,14 @@
     musician: { trade: [UNBUILT, OWN_GATE] },
     scholar: { trade: [UNBUILT, OWN_GATE] },
     singer: { trade: [THEME] },
-    carpenter: { score: [['The golden spaces are every third space of the Altar Track.', DESIGNER_BGG]], trade: [UNBUILT, OWN_GATE] },
-    gatherer: { trade: [['The bottom option gives 2 Stone and 2 Wood. The designers call this the most asked about card.', DESIGNER_BGG + ' and Discord; also the back page of the rulebook'], NEUTRAL, UNBUILT, OWN_GATE] },
+    carpenter: { score: [['The golden spaces are every third space of the Altar Track.', DESIGNER_BGG, [3294669, 3173274]]], trade: [UNBUILT, OWN_GATE] },
+    gatherer: { trade: [['The bottom option gives 2 Stone and 2 Wood. The designers call this the most asked about card.', DESIGNER_BGG + ' and Discord; also the back page of the rulebook', [3310790, 3317935]], NEUTRAL, UNBUILT, OWN_GATE] },
     jeweller: { trade: [NEUTRAL, UNBUILT, OWN_GATE] },
-    lookout: { score: [['Gatekeepers placed on corner Gates during setup count, including both of them in a solo or 2-player game.', DESIGNER_BGG]],
-      trade: [['Cinders and Wood can be mixed freely. For example, 3 Cinders and 2 Wood gain 7 Silver.', PLAYERS + ', citing rulebook p.22'], THEME] },
-    soldier: { trade: [['You take ONE option or the other, for 1 or 2 Workers. You cannot pay for both to gain 3.', DESIGNER_BGG],
-      ['If there are not enough of your Workers left in the Main Supply, you may still make this Trade. For each Worker you cannot take, move your Tent 1 space instead.', DESIGNER_BGG + ' and Discord'], UNBUILT, OWN_GATE] },
-    teacher: { score: [['The rows are worth 1, 2, 3 and 4 from the bottom up, not the VP printed at the end of each row. The most this can score is 8VP.', DESIGNER_DISCORD]],
+    lookout: { score: [['Gatekeepers placed on corner Gates during setup count, including both of them in a solo or 2-player game.', DESIGNER_BGG, [3345794]]],
+      trade: [['Cinders and Wood can be mixed freely. For example, 3 Cinders and 2 Wood gain 7 Silver.', PLAYERS + ', citing rulebook p.22', [3355451]], THEME] },
+    soldier: { trade: [['You take ONE option or the other, for 1 or 2 Workers. You cannot pay for both to gain 3.', DESIGNER_BGG, [3343996]],
+      ['If there are not enough of your Workers left in the Main Supply, you may still make this Trade. For each Worker you cannot take, move your Tent 1 space instead.', DESIGNER_BGG + ' and Discord', [3309206]], UNBUILT, OWN_GATE] },
+    teacher: { score: [['A row\u2019s value is the VP shown at its right-hand end: 1, 2, 3 and 4 from the bottom up. The most this can score is 8VP.', DESIGNER_BGG + ' and Discord', [3173230, 3332789]]],
       trade: [THEME] }
   };
   CHARACTERS.forEach(function (c) { c.notes = CARD_NOTES[c.id] || {}; });
@@ -311,7 +326,8 @@
   var DATA = {
     PACKS: PACKS, TILES: TILES, SCROLL_ROWS: SCROLL_ROWS, SCROLL_TILE_W: SCROLL_TILE_W,
     ALTAR: ALTAR, RESOURCES: RESOURCES, SUPPLY_EACH: SUPPLY_EACH, WALLS: WALLS, PLAYER_SETUP: PLAYER_SETUP,
-    BANNERS: BANNERS, CHARACTERS: CHARACTERS, CARD_SPOTS: CARD_SPOTS, TILE_FILTERS: TILE_FILTERS, WALL_CARDS: WALL_CARDS
+    BANNERS: BANNERS, CHARACTERS: CHARACTERS, CARD_SPOTS: CARD_SPOTS, TILE_FILTERS: TILE_FILTERS, WALL_CARDS: WALL_CARDS,
+    SOURCES: { DESIGNER_BGG: DESIGNER_BGG, DESIGNER_DISCORD: DESIGNER_DISCORD, PLAYERS: PLAYERS, RULEBOOK: RULEBOOK, FOLLOWS: FOLLOWS }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = DATA;
   else root.EN_DATA = DATA;

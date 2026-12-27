@@ -70,7 +70,9 @@
       '<div class="spacer"></div><div class="actions">' +
       '<button type="button" class="btn btn--primary btn--big" data-act="new">' + (has ? 'New setup' : 'Start setup') + '</button>' +
       (has ? '<button type="button" class="btn btn--big" data-act="resume">Back to the current setup</button>' : '') +
-      '</div><div class="group"><h2>Reference</h2><div class="refs">' +
+      '</div><div class="group"><h2>Solo Mode</h2>' +
+      '<button type="button" class="btn btn--big" data-cat="solo">' + (window.EN_SOLO.hasGame() ? 'Continue the solo game' : 'Play the solo automa') + '</button></div>' +
+      '<div class="group"><h2>Reference</h2><div class="refs">' +
       '<button type="button" class="btn" data-ref="cards">Character Cards</button>' +
       '<button type="button" class="btn" data-ref="walls">Wall Card benefits</button>' +
       '<button type="button" class="btn" data-ref="tiles">All Scroll Tiles</button></div></div>' +
@@ -87,15 +89,19 @@
   function rich(t) { return esc(t).replace(/\bONE\b/g, '<strong class="one">ONE</strong>'); }
   function clarHtml(notes) {
     return notes && notes.length ? '<div class="clar"><h3>Clarifications</h3><ul>' + notes.map(function (n) {
-      return '<li>' + rich(n[0]) + ' <span class="src">' + esc(n[1]) + '</span></li>'; }).join('') + '</ul></div>' : '';
+      // n[2], when present, lists the BoardGameGeek threads the note came from.
+      var links = (n[2] || []).map(function (id, i, all) {
+        return '<a class="ext" href="https://boardgamegeek.com/thread/' + id + '" target="_blank" rel="noopener">BGG thread' + (all.length > 1 ? ' ' + (i + 1) : '') + '</a>'; }).join(' ');
+      return '<li>' + rich(n[0]) + ' <span class="src">' + esc(n[1]) + (links ? ' <span class="src-links">' + links + '</span>' : '') + '</span></li>'; }).join('') + '</ul></div>' : '';
   }
-  // Top navigation: Home, then the two sections, then the pages of the section you are in.
+  // Top navigation: Home, then the three sections, then the pages of the section you are in.
   var HOME_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 3.5 20.5 11"/><path d="M5.5 9.5V20h4.8v-5.5h3.4V20h4.8V9.5"/></svg>';
   function navHtml(cat, subs) {
     var cur = function (on) { return on ? ' aria-current="step"' : ''; };
     return '<div class="topbar"><button type="button" class="btn navhome" data-act="home" aria-label="Home">' + HOME_ICON + '</button>' +
       '<div class="steps cats"><button type="button" data-cat="setup"' + cur(cat === 'setup') + '>Setup</button>' +
-      '<button type="button" data-cat="ref"' + cur(cat === 'ref') + '>Reference</button></div>' +
+      '<button type="button" data-cat="ref"' + cur(cat === 'ref') + '>Reference</button>' +
+      '<button type="button" data-cat="solo"' + cur(cat === 'solo') + '>Solo</button></div>' +
       '<div class="steps subs">' + subs + '</div></div>';
   }
   function refTop(title) {
@@ -146,7 +152,7 @@
       '<div class="tilegrid">' + ids.map(function (id) {
         var t = D.TILES[id];
         return '<button type="button" class="tile" data-tile="' + id + '" aria-label="' + esc(t.text) + '"><img src="img/tiles/' + id + '.webp" alt="" loading="lazy">' +
-          '</button>';
+          '<span class="tileq" aria-hidden="true">?</span></button>';
       }).join('') + '</div></div>';
   }
 
@@ -335,7 +341,7 @@
     // Remember where a zoomed board was scrolled to, so a redraw keeps the same view.
     // (state.pan is kept up to date by the board's scroll listener, so it also survives a visit to another section.)
     var keep = state.zoomed && state.pan != null ? state.pan : null;
-    app.innerHTML = state.view === 'home' ? homeHtml() : state.view === 'cards' ? cardsHtml() : state.view === 'walls' ? wallsHtml() : state.view === 'tiles' ? tilesHtml() : state.view === 'promos' ? promosHtml() : setupHtml();
+    app.innerHTML = state.view === 'home' ? homeHtml() : state.view === 'cards' ? cardsHtml() : state.view === 'walls' ? wallsHtml() : state.view === 'tiles' ? tilesHtml() : state.view === 'promos' ? promosHtml() : state.view === 'solo' ? window.EN_SOLO.html() : setupHtml();
     document.getElementById('dlg-promos-body').innerHTML = packsHtml();
     layoutBoard(false, keep);
     var sc = document.getElementById('board-scroll');
@@ -355,8 +361,10 @@
         return '<div class="packitem"><img src="img/altar/' + a.id + '.webp" alt=""><span>Prophets start on spaces ' + a.prophets.join(' and ') + '.</span></div>';
       })
       : Object.keys(D.TILES).filter(function (t) { return D.TILES[t].pack === id; }).map(function (t) {
-        return '<div class="packitem"><img src="img/tiles/' + t + '.webp" alt=""><span>' + esc(D.TILES[t].text) +
-          (D.TILES[t].type === 'gold' ? ' <b>Gold back.</b>' : '') + '</span></div>';
+        var words = '<span>' + esc(D.TILES[t].text) + (D.TILES[t].type === 'gold' ? ' <b>Gold back.</b>' : '') + '</span>';
+        // A promo tile opens the same pop-up as any other Scroll Tile.
+        return '<button type="button" class="packitem packitem--btn" data-tile="' + t + '" aria-label="' + esc(D.TILES[t].text) + ' Show the details.">' +
+          '<span class="pimg"><img src="img/tiles/' + t + '.webp" alt=""><span class="tileq" aria-hidden="true">?</span></span>' + words + '</button>';
       })).join('');
   }
   function packHint(p) {
@@ -381,6 +389,10 @@
     var t = D.TILES[id];
     document.getElementById('dlg-tile-title').textContent = t.type.charAt(0).toUpperCase() + t.type.slice(1) + ' scroll tile' + (t.pack ? ' (promo)' : '');
     document.getElementById('dlg-tile-body').innerHTML = '<img src="img/tiles/' + id + '.webp" alt=""><p>' + esc(t.text) + '</p>' +
+      (t.hero ? '<div class="herostrip"><div class="herostrip-h"><span>Round 1</span><span>Round 2</span><span>Round 3</span></div>' +
+        '<img src="img/tiles/hero-' + id + '.webp" alt=""></div><p class="herolines">' + t.hero.map(function (x, i) {
+          return '<span><b>Round ' + (i + 1) + ':</b> ' + t.hero.slice(0, i + 1).map(esc).join(' <b><u>AND</u></b> ') + '</span>';
+        }).join('') + '</p>' : '') +
       clarHtml(t.notes);
     document.getElementById('dlg-tile').showModal();
   }
@@ -389,14 +401,24 @@
   function leaveSection() {
     if (state.view === 'home') return;
     state.scrollY = state.scrollY || {};
-    state.scrollY[state.view === 'setup' ? 'setup' : 'ref'] = window.scrollY;
+    state.scrollY[section()] = window.scrollY;
   }
+  function flipAltar(ac) {
+    var on = ac.classList.toggle('is-flipped'), b = ac.querySelector('.flipbtn');
+    b.setAttribute('aria-expanded', on); b.setAttribute('aria-label', on ? 'Show the Altar Card' : 'Explain this Altar Card');
+    ac.querySelector('.face--back').setAttribute('aria-hidden', !on);
+  }
+  function section() { return state.view === 'setup' || state.view === 'solo' || state.view === 'home' ? state.view : 'ref'; }
   window.addEventListener('pagehide', function () { leaveSection(); save(); });
   document.addEventListener('click', function (e) {
     var t = e.target.closest('button, [data-close]');
+    // On the Promos page the Altar Card itself flips to its explanation, as its "?" does.
+    var pc = !t && e.target.closest('.packlist--altar .altarcard');
+    if (pc) { flipAltar(pc); return; }
     if (!t) return;
     var d = t.dataset;
     if ('close' in d) { t.closest('dialog').close(); return; }
+    if (state.view === 'solo' && window.EN_SOLO.click(d)) return;
     if (d.players) { state.players = d.players; save(); render(); return; }
     if (d.packInfo) { showPack(d.packInfo); return; }
     if (d.packTab) { state.refPack = d.packTab; save(); render(); return; }
@@ -406,10 +428,10 @@
     if (d.pan) { pan(+d.pan); return; }
     if (d.ref) { leaveSection(); state.ref = state.view = d.ref; save(); render(); window.scrollTo(0, 0); return; }
     if (d.cat) {
-      if ((d.cat === 'setup') === (state.view === 'setup')) return;
+      if (d.cat === section()) return;
       leaveSection();
-      state.view = d.cat === 'ref' ? (state.ref || 'cards') : state.rubble ? 'setup' : 'home';
-      save(); render(); window.scrollTo(0, (state.scrollY || {})[state.view === 'setup' ? 'setup' : 'ref'] || 0); return;
+      state.view = d.cat === 'ref' ? (state.ref || 'cards') : d.cat === 'solo' ? 'solo' : state.rubble ? 'setup' : 'home';
+      save(); render(); window.scrollTo(0, (state.scrollY || {})[section()] || 0); return;
     }
     if (d.card) { state.card = d.card; save(); render(); return; }
     if (d.filter) { state.filter = state.filter === d.filter ? null : d.filter; save(); render(); return; }
@@ -419,9 +441,7 @@
       case 'resume': state.view = 'setup'; break;
       case 'home': leaveSection(); state.view = 'home'; break;
       case 'flip':
-        var ac = t.closest('.altarcard'), on = ac.classList.toggle('is-flipped');
-        t.setAttribute('aria-expanded', on); t.setAttribute('aria-label', on ? 'Show the Altar Card' : 'Explain this Altar Card');
-        ac.querySelector('.face--back').setAttribute('aria-hidden', !on);
+        flipAltar(t.closest('.altarcard'));
         return;
       case 'zoom-in': case 'zoom-out': state.zoomed = d.act === 'zoom-in'; state.pan = null; save(); layoutBoard(true); return;
       case 'redraw':
@@ -445,5 +465,8 @@
   });
 
   window.addEventListener('resize', function () { layoutBoard(false); });
+  // What the Solo Mode section (solo.js) borrows from this file.
+  window.EN_APP = { esc: esc, rich: rich, clarHtml: clarHtml, navHtml: navHtml, render: render,
+    altar: function () { return state.altar; } };      // the Altar Card side drawn in Setup, if any
   render();
 })();

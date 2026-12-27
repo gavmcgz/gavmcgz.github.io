@@ -209,7 +209,8 @@ input[type="checkbox"] { accent-color: var(--accent); width: 22px; height: 22px;
 .supply { width: fit-content; max-width: 100%; margin: 12px auto 0; padding: 10px 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); }
 .supply h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-align: center; }
 .supply-row { display: flex; justify-content: center; }
-.supply-row > span { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 2px clamp(12px, 4.4vw, 30px); font-size: 13px; }
+.supply-row > span { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 4px 7px; padding: 2px clamp(12px, 4.4vw, 30px); font-size: 13px; }
+.supply-row .nm { grid-row: 2; grid-column: 1 / -1; text-align: center; color: var(--muted); }
 .supply-row > span + span { border-left: 1px solid var(--line); }
 .supply-row .cube { width: 16px; height: 16px; border-width: 1px; }
 .supply-row b { font-size: 20px; line-height: 1; }
@@ -317,3 +318,520 @@ a.ext::after { content: " \2197"; }
 .packlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 24px; }
 .packlist--altar { grid-template-columns: minmax(0, 620px); gap: 22px; margin-top: 16px; }
 @media (min-width: 1100px) { .packlist--altar { grid-template-columns: repeat(2, minmax(0, 620px)); gap: 26px 30px; } }
+
+/* ---- Solo Mode ---- */
+.solo { max-width: 1100px; }
+.solo-start { display: flex; flex-direction: column; gap: 12px; max-width: 560px; }
+.solo-panel { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); display: flex; flex-direction: column; gap: 8px; }
+.solo-panel .note-head b, .solo-q .note-head b { font-size: 15.5px; line-height: 1.3; }
+.solo-panel .note-head .icon-btn, .solo-q .note-head .icon-btn { width: 36px; height: 36px; margin: -6px -8px -6px 0; }
+.solo-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 14px; line-height: 1.4; }
+.solo-actions { display: flex; flex-direction: column; gap: 8px; }
+.solo-row { display: flex; gap: 8px; }
+.solo-row .btn { flex: 1; }
+.solo .btn:disabled { color: #B9A88E; background: #F1E8D8; cursor: default; }
+.solo-play { display: flex; flex-direction: column; gap: 12px; }
+.solo-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@media (min-width: 900px) {
+  .solo-play { flex-direction: row; align-items: flex-start; gap: 20px; }
+  .solo-main { flex: 1 1 0; }
+  .solo-side { flex: 0 0 320px; position: sticky; top: 12px; }
+}
+
+/* The two cards of the turn */
+.solo-cards { display: flex; justify-content: center; gap: 12px; }
+.solo-cards figure { margin: 0; flex: 0 1 190px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+@media (max-width: 640px) { .solo-cards figure { flex-basis: 150px; } }
+/* A snippet of the Focus Card: the Gate and arrow at the top, or the two Trades at the bottom. Tap for the whole card. */
+.fsnip { display: block; width: 100%; padding: 0; background: none; cursor: pointer; }
+.pcard.fsnip img { aspect-ratio: auto; height: 100%; object-fit: cover; }
+.fsnip--aim { aspect-ratio: 508 / 548; } .pcard.fsnip--aim img { object-position: top; }
+.fsnip--trade { aspect-ratio: 508 / 250; max-width: 190px; margin: 4px 0 6px; } .pcard.fsnip--trade img { object-position: bottom; }
+.fsnip-more { position: absolute; right: 4px; top: 4px; padding: 1px 6px; border-radius: 999px; background: rgba(42, 32, 24, .78); color: #fff; font-size: 11px; line-height: 1.5; }
+.fullcard { display: block; width: 100%; max-width: 300px; margin: 0 auto; border-radius: 10px; border: 1px solid var(--ink); }
+.pcard { position: relative; border-radius: 9px; overflow: hidden; border: 1px solid var(--ink); box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
+.pcard img { display: block; width: 100%; aspect-ratio: 508 / 792; }
+.solo-cards figcaption { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); padding-left: 2px; }
+.solo-cards figcaption .icon-btn { width: 36px; height: 36px; margin-right: -6px; }
+/* Rows of the Scheme Card: the one taken is framed, the ones passed over are dimmed. */
+.srow { position: absolute; left: 3%; right: 3%; border-radius: 6px; pointer-events: none; }
+.srow--0 { top: 5%; height: 31.5%; } .srow--1 { top: 37%; height: 27.5%; } .srow--2 { top: 65%; height: 30%; }
+.srow.is-skipped { background: rgba(42, 32, 24, .72); display: flex; align-items: center; justify-content: center; padding: 0 6px; }
+.cardwrap { position: relative; max-width: 300px; margin: 0 auto; }
+.cardwrap .fullcard { max-width: none; }
+.cardwrap-q { position: absolute; right: 6px; top: 6px; width: 36px; height: 36px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+.cardwrap-q[aria-pressed="true"] { background: var(--ink); }
+.cardwrap-q[aria-pressed="true"] .q { color: #fff; border-color: #fff; }
+.srow.is-explain { display: none; align-items: center; justify-content: center; padding: 0 14px; background: rgba(42, 32, 24, .78); }
+.cardwrap.is-explained .srow.is-explain { display: flex; }
+.srow.is-explain b { color: #fff; font-size: 15px; line-height: 1.3; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.srow.is-explain .sq { border-color: #fff; }
+/* The Trades at the foot of a Focus Card, which play no part in the Scheme Card step. */
+.srow--trades { top: 69.5%; height: 28.5%; }
+/* The Focus Card's black box, ringed in gold, with an arrow along the wall in the direction they travel. */
+.pcard--btn { container-type: inline-size; }
+.aim { position: absolute; width: 0; height: 0; transform: rotate(var(--turn)); pointer-events: none; }
+.aim-ring { position: absolute; left: -8.5cqw; top: -8.5cqw; width: 17cqw; height: 17cqw; border-radius: 50%; border: .9cqw solid #F2C14E;
+  box-shadow: 0 0 0 .5cqw #5B3516, inset 0 0 0 .5cqw #5B3516, 0 0 3cqw 1cqw rgba(242, 193, 78, .75); animation: aim-glow 1.4s ease-in-out infinite alternate; }
+.aim-arrow { position: absolute; left: 10cqw; top: -5.5cqw; width: 19cqw; height: 11cqw; overflow: visible; animation: aim-go .8s ease-in-out infinite alternate;
+  filter: drop-shadow(0 .4cqw .6cqw rgba(0, 0, 0, .45)); }
+.aim-arrow path { fill: #F2C14E; stroke: #5B3516; stroke-width: 3; stroke-linejoin: round; }
+@keyframes aim-glow { to { box-shadow: 0 0 0 .5cqw #5B3516, inset 0 0 0 .5cqw #5B3516, 0 0 5cqw 2.2cqw rgba(242, 193, 78, .95); } }
+@keyframes aim-go { to { transform: translateX(3.5cqw); } }
+@media (prefers-reduced-motion: reduce) { .aim-ring, .aim-arrow { animation: none; } }
+.srow.is-later { background: rgba(42, 32, 24, .72); }
+.srow.is-skipped b { color: #fff; font-size: 14px; line-height: 1.2; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.pcard--btn { display: block; width: 100%; padding: 0; background: none; cursor: pointer; }
+.altarpick { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.altarpick img { display: block; flex: 0 1 300px; min-width: 0; width: 300px; border-radius: 8px; border: 1px solid var(--ink); }
+.altarpick-btn { flex: none; width: 44px; min-height: 56px; padding: 0; font-size: 26px; line-height: 1; }
+/* The opponent's things as a small framed tablet: a wooden sign on top, then three to a line, one group per line. */
+.dash { width: 100%; max-width: 440px; margin: 0 auto; border-radius: 12px; border: 2px solid #6E4526; overflow: hidden;
+  background: linear-gradient(#FCF5E4, #F3E3C3); box-shadow: inset 0 0 0 3px #FCF5E4, inset 0 0 0 4px #C9A77A, 0 2px 0 rgba(110, 69, 38, .25); }
+.dash-head { padding: 5px 10px 6px; background: linear-gradient(#8A5A33, #6E4526); color: #FCF1DA; text-align: center;
+  font-size: 12.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+.dash-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 3px 14px 5px; }
+.dash-it { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 0; }
+/* Rules between the lines that fade out towards the frame. */
+.dash-it:nth-child(n+4) { border-top: 1px solid; border-image: linear-gradient(to right, transparent, #C9A77A 30%, #C9A77A 70%, transparent) 1; }
+.dash-it:nth-child(3n+1):nth-child(n+4) { border-image: linear-gradient(to right, transparent, #C9A77A 60%) 1; }
+.dash-it:nth-child(3n+2):nth-child(n+4) { border-image: linear-gradient(#C9A77A, #C9A77A) 1; }
+.dash-it:nth-child(3n):nth-child(n+4) { border-image: linear-gradient(to left, transparent, #C9A77A 60%) 1; }
+.dash-it img, .dash-vp { height: 28px; }
+.dash-it img { width: auto; max-width: 34px; object-fit: contain; display: block; border-radius: 4px; }
+.dash-it b { font-size: 19px; line-height: 1; min-width: 1.2em; }
+.dash-vp { display: flex; align-items: center; padding: 0 6px; border-radius: 5px; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; }
+/* One part of an opponent turn: its piece of card on the left, what to do on the right. */
+.turn-sec { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 4px 14px; align-items: start; }
+.turn-sec + .turn-sec { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--line-strong); }
+.solo-result .turn-sec h3 { grid-column: 1 / -1; margin: 0; display: flex; align-items: center; justify-content: space-between; }
+.turn-sec h3 .icon-btn, .turn-cap .icon-btn { width: 36px; height: 36px; margin-right: -8px; }
+.turn-media { display: flex; flex-direction: column; gap: 6px; }
+.help-h { margin: 16px 0 4px; padding-top: 12px; border-top: 1px solid var(--line-strong); font-size: 16px; }
+.turn-media .fsnip--trade { margin: 0; max-width: none; }
+/* The Trades are too small to carry a badge on top of them, so theirs sits underneath. */
+.turn-media .fsnip--trade { aspect-ratio: auto; }
+.turn-media .pcard.fsnip--trade img { aspect-ratio: 508 / 250; height: auto; }
+.turn-media .fsnip--trade .fsnip-more { position: static; display: block; border-radius: 0; text-align: center; }
+.turn-cap { display: flex; align-items: center; justify-content: space-between; margin-top: -4px; font-size: 13px; color: var(--muted); }
+@media (max-width: 640px) { .turn-sec { grid-template-columns: 124px minmax(0, 1fr); gap: 4px 10px; } .srow.is-skipped b { font-size: 12.5px; } }
+.turn-steps .steps-list + .solo-q { margin-top: 8px; }
+/* The Scroll Tiles as plain squares: 6, 5, 4 and 3 from the top row down. */
+/* Every tile is the same size, set by the widest row, so the shape holds on a narrow screen. */
+.tgrid { display: flex; flex-direction: column; gap: 5px; container-type: inline-size; }
+.tgrid-row { display: flex; justify-content: center; gap: 5px; }
+.tt { flex: none; width: min(var(--tmax, 46px), calc((100cqw - 25px) / 6)); aspect-ratio: 1; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px;
+  border: 1.5px dashed var(--line-strong); background: transparent; color: var(--ink); font-size: min(11px, 3.6cqw); font-weight: 700; overflow: hidden; }
+button.tt { cursor: pointer; }
+.tt--you { background: #0F4C86; border: 1.5px solid #0F4C86; color: #fff; }
+.tt--opp { background: var(--accent); border: 1.5px solid var(--accent); color: #fff; opacity: 1; }
+.tt--w { background: #fff; border: 1.5px solid var(--ink); }
+.tt.is-new { outline: 3px solid var(--ink); outline-offset: 2px; }
+.steps-list > .step.step--grid { display: block; padding: 6px 0 12px; border-top: none; }
+.step--grid .tgrid { width: 100%; }
+.turn-media .btn--small { min-height: 36px; padding: 0 10px; font-size: 13px; }
+.turn-sec--stack .turn-media > .btn--small { flex: 0 0 auto; width: auto; align-self: flex-end; }
+.solo-result { container-type: inline-size; }
+@container (max-width: 560px) {
+  .turn-sec--stack { grid-template-columns: minmax(0, 1fr); }
+  .turn-sec--stack .turn-media { flex-direction: row; align-items: flex-start; justify-content: center; gap: 10px; margin-bottom: 6px; }
+  .turn-sec--stack .turn-media > button { flex: 1 1 0; width: auto; max-width: 170px; min-width: 0; }
+  .turn-sec--stack .turn-media > .fsnip--trade { max-width: 200px; }
+}
+.srow.is-taken { border: 3px solid var(--accent); box-shadow: 0 0 0 2px #fff; }
+
+/* Steps */
+.solo-result h3 { margin: 4px 0 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.steps-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.step { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 3px 0; border-top: 1px solid #EDE2CF; font-size: 15px; line-height: 1.35; }
+.steps-list > .step:first-child { border-top: none; }
+.step .t { flex: 1; min-width: 0; }
+.step .icon-btn { width: 36px; height: 36px; margin-right: -8px; }
+.step--note { color: var(--muted); font-size: 14px; }
+.step--you .t { background: #EAF5FF; border-radius: 6px; padding: 4px 8px; }
+.you { display: inline-block; padding: 0 6px; margin-right: 2px; border-radius: 4px; background: #0F4C86; color: #fff; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.skip { margin: 0; font-size: 13.5px; line-height: 1.35; color: var(--muted); }
+.sq { display: inline-block; width: .82em; height: .82em; margin: 0 .28em 0 .1em; border: 1px solid #40362C; border-radius: 2px; vertical-align: -.06em; }
+.sq--gold { background: var(--gold); } .sq--silver { background: #B9BCC2; border-radius: 50%; }
+.sq--orange { background: #E8892B; } .sq--purple { background: #6A3FA0; } .sq--red { background: #C0392B; }
+
+/* Questions */
+.solo-q { padding: 12px 14px 14px; border-radius: 12px; border: 2px solid var(--accent); background: #fff; display: flex; flex-direction: column; gap: 10px; scroll-margin: 12px; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.opts--many { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
+/* Number answers are short, so they share one line (up to 9 of them on a phone). */
+.opts--num { grid-template-columns: repeat(auto-fit, minmax(30px, 1fr)); gap: 6px; }
+.opts--num .opt { padding: 6px 0; }
+.opt { min-height: 48px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--card); font-weight: 600; font-size: 15px; line-height: 1.2; }
+.opt[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.linkbtn { align-self: flex-start; min-height: 36px; padding: 0 2px; border: none; background: none; font-size: 14px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+
+
+.solo-log { display: flex; flex-direction: column; gap: 10px; }
+.solo-log .step { min-height: 0; padding: 4px 0; font-size: 14px; }
+.src-line { font-size: 12px; color: var(--muted); }
+.yours-btn { width: 100%; min-height: 58px; padding: 8px 14px; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.yours-help { display: flex; justify-content: flex-end; margin: -6px -8px -10px 0; }
+
+/* Links from a clarification to its BoardGameGeek thread */
+.src-links { display: block; margin-top: 2px; }
+.src-links a { margin-right: 10px; }
+
+/* ==========================================================================
+   Theme: one ancient look for the whole helper (Home, Setup, Reference, Solo).
+   Parchment ground, timber signs for what is selected, framed panels, serif titles.
+   Everything here only restyles; layout and behaviour are set above.
+   ========================================================================== */
+:root {
+  --ground: #EDDFC3;
+  --card: #FBF4E2;
+  --line: #D3BC95;
+  --line-strong: #B89A6C;
+  --timber: #6E4526;
+  --timber-lt: #8A5A33;
+  --brass: #C9A77A;
+  --leaf: #F2C14E;
+  --title: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif;
+}
+body { background: radial-gradient(ellipse 120% 70% at 50% 0, #F8EFD9, #EDDFC3 60%, #E6D5B4) fixed; }
+
+/* Titles */
+h1, .dlg h2, .home h1 { font-family: var(--title); letter-spacing: .01em; color: #3A2413; }
+.home h1 { text-align: center; padding-bottom: 14px; background: linear-gradient(to right, transparent, var(--brass) 25%, var(--brass) 75%, transparent) bottom / 100% 2px no-repeat; }
+.stephead h1 { font-size: 24px; }
+.eyebrow { color: var(--accent); font-family: var(--title); font-size: 13.5px; letter-spacing: .16em; }
+.solo-result h3, .supply h3, .home .group > h2 { font-family: var(--title); color: var(--timber); letter-spacing: .12em; }
+.home .group > h2 { text-transform: uppercase; font-size: 13px; }
+.solo-result h3 { font-size: 14px; }
+
+/* Buttons: cut parchment tablets with a darker foot */
+.btn, .steps button, .seg button, .opt {
+  background: linear-gradient(#FDF7E8, #F4E7CB); border: 1px solid var(--line-strong); box-shadow: 0 2px 0 rgba(110, 69, 38, .28), inset 0 1px 0 rgba(255, 255, 255, .7);
+  color: #3A2413; transition: transform .06s, box-shadow .06s;
+}
+.btn:active, .steps button:active, .seg button:active, .opt:active { transform: translateY(2px); box-shadow: 0 0 0 rgba(110, 69, 38, .28), inset 0 1px 0 rgba(255, 255, 255, .7); }
+.btn:disabled, .zoomset .btn:disabled { background: #EFE3CA; color: #B39E7C; box-shadow: none; }
+.steps.subs button { background: linear-gradient(#F8EFDA, #EEDFC0); }
+.btn--dark { border-color: var(--timber); }
+/* The main action: red-dyed leather */
+.btn--primary, .steps.subs button[aria-current="step"] {
+  background: linear-gradient(#A23328, #7E221B); border-color: #5E1712; color: #FFF4DE; text-shadow: 0 1px 0 rgba(0, 0, 0, .35);
+  box-shadow: 0 2px 0 #4C120E, inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+.btn--primary:active { box-shadow: 0 0 0 #4C120E, inset 0 1px 0 rgba(255, 255, 255, .22); }
+/* What is selected: a timber sign */
+.steps button[aria-current="step"], .seg button[aria-pressed="true"], .opt[aria-pressed="true"] {
+  background: linear-gradient(var(--timber-lt), var(--timber)); border-color: #4A2D17; color: #FCF1DA; text-shadow: 0 1px 0 rgba(0, 0, 0, .4);
+  box-shadow: 0 2px 0 #3D2412, inset 0 1px 0 rgba(255, 255, 255, .2);
+}
+.q { border-color: var(--timber); color: var(--timber); background: #FDF7E8; font-family: var(--title); }
+.linkbtn, a.ext { color: var(--timber); }
+
+/* Panels: parchment in a double frame */
+.solo-panel, .packs, .supply, .board-scroll, .notice {
+  background: linear-gradient(#FCF5E4, #F5E8CC); border: 1px solid var(--brass); box-shadow: inset 0 0 0 3px #FCF5E4, inset 0 0 0 4px rgba(201, 167, 122, .55), 0 1px 0 rgba(110, 69, 38, .18);
+}
+.notice { background: linear-gradient(#FFF4D2, #F9E3A8); }
+.solo-q { background: #FFFCF3; border: 2px solid var(--accent); box-shadow: inset 0 0 0 3px #FFFCF3, inset 0 0 0 4px rgba(142, 42, 34, .3), 0 2px 0 rgba(110, 69, 38, .2); }
+.solo-q .note-head b { font-family: var(--title); font-size: 17px; color: #3A2413; }
+.step { border-top-color: #E6D6B6; }
+.turn-sec + .turn-sec { border-top-color: var(--brass); }
+.pcard, .fullcard, .altarpick img { border-color: var(--timber); box-shadow: 0 2px 0 rgba(110, 69, 38, .3); }
+
+/* Pop-ups: a parchment sheet under a timber sign */
+.dlg { background: linear-gradient(#FCF5E4, #F5E8CC); border: 2px solid var(--timber); box-shadow: 0 14px 36px rgba(40, 22, 8, .45); }
+.dlg::backdrop { background: rgba(48, 28, 12, .62); }
+.dlg-head { background: linear-gradient(var(--timber-lt), var(--timber)); border-bottom: 2px solid #4A2D17; color: #FCF1DA; }
+.dlg-head h2, .dlg-head p, .dlg-head .muted { color: #FCF1DA; text-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+.dlg-head .icon-btn { color: #FCF1DA; }
+.dlg-foot--split { border-top-color: var(--brass); }
+.help-h { font-family: var(--title); color: var(--timber); border-top-color: var(--brass); }
+
+/* The opponent's tablet uses the same timber and brass */
+.dash { border-color: var(--timber); }
+.dash-head { background: linear-gradient(var(--timber-lt), var(--timber)); font-family: var(--title); font-size: 13px; }
+
+/* Reference: the same tablets, signs and framed notes */
+.chips button, .filter, .packtabs button {
+  background: linear-gradient(#FDF7E8, #F4E7CB); border-color: var(--line-strong); box-shadow: 0 2px 0 rgba(110, 69, 38, .28), inset 0 1px 0 rgba(255, 255, 255, .7); color: #3A2413;
+}
+.chips button[aria-pressed="true"], .filter[aria-pressed="true"], .packtabs button[aria-current="step"], .cardwrap-q[aria-pressed="true"] {
+  background: linear-gradient(var(--timber-lt), var(--timber)); border-color: #4A2D17; color: #FCF1DA; text-shadow: 0 1px 0 rgba(0, 0, 0, .4);
+  box-shadow: 0 2px 0 #3D2412, inset 0 1px 0 rgba(255, 255, 255, .2);
+}
+.note, .wallitem {
+  background: linear-gradient(#FCF5E4, #F5E8CC); border-color: var(--brass); box-shadow: inset 0 0 0 3px #FCF5E4, inset 0 0 0 4px rgba(201, 167, 122, .55), 0 1px 0 rgba(110, 69, 38, .18);
+}
+.clar { border-top-color: var(--brass); }
+.clar h3 { font-family: var(--title); color: var(--timber); letter-spacing: .12em; }
+.dash-vp { background: linear-gradient(var(--timber-lt), var(--timber)); color: #FCF1DA; font-family: var(--title); }
+.tt--opp { background: linear-gradient(#A23328, #7E221B); border-color: #5E1712; }
+.tt--w { background: #FFFDF6; border-color: var(--timber); }
+.tt { border-color: var(--line-strong); }
+
+/* Promos page: a promo tile is a button that opens the tile pop-up; a promo Altar Card flips when tapped. */
+.packitem--btn { width: 100%; border: none; border-bottom: 1px solid #E6D6B6; background: none; text-align: left; color: inherit; border-radius: 0; }
+.packitem--btn:hover .pimg img { box-shadow: 0 0 0 2px var(--leaf); }
+.pimg { position: relative; flex: none; display: block; }
+.pimg img { display: block; }
+.pimg .tileq { left: 4px; top: 4px; width: 20px; height: 20px; font-size: 13px; }
+.packlist--altar .altarcard { cursor: pointer; }
+
+/* Every Scroll Tile carries its "?" on the top-right corner, a little over the edge, like the Altar Card's. */
+.tile { overflow: visible; }
+.tile img { border-radius: inherit; }
+.tileq { left: auto; right: -.9cqw; top: -.9cqw; z-index: 1; border-color: var(--timber); color: var(--timber); background: #FDF7E8; font-family: var(--title); }
+.tilestage { padding-top: max(7px, 1.2cqw); }
+.tilegrid { gap: 12px 10px; padding-top: 4px; }
+.tilegrid .tileq { right: -6px; top: -7px; width: 22px; height: 22px; font-size: 14px; border-width: 1.5px; }
+.pimg .tileq { left: auto; right: -7px; top: -7px; width: 22px; height: 22px; font-size: 14px; border-width: 1.5px; }
+
+/* Pop-up titles: a slimmer timber header. */
+.dlg-head { padding: 5px 4px 5px 16px; align-items: center; }
+.dlg-head h2 { font-size: 17px; }
+.dlg-head p { font-size: 12.5px; margin-top: 1px; }
+.dlg-head .icon-btn { width: 38px; height: 38px; }
+.dlg-head .icon-btn svg { width: 20px; height: 20px; }
+.dlg > h2 { font-size: 18px; padding: 12px 16px 4px; }
+
+/* What the colours mean: green goes ahead, red cancels, gold marks the page you are on. */
+.btn--primary, .btn--yes {
+  background: linear-gradient(#5E7C3A, #46602A); border-color: #33481D; color: #FBF6E4; font-weight: 600; text-shadow: 0 1px 0 rgba(0, 0, 0, .35);
+  box-shadow: 0 2px 0 #2A3C17, inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+.btn--primary:active, .btn--yes:active { box-shadow: 0 0 0 #2A3C17, inset 0 1px 0 rgba(255, 255, 255, .22); }
+.btn--yes:disabled { background: #D9D2B8; border-color: #BDB392; color: #8C8468; text-shadow: none; box-shadow: none; }
+.btn--cancel {
+  align-self: center; min-height: 40px; padding: 0 22px; background: linear-gradient(#A23328, #7E221B); border-color: #5E1712; color: #FFF4DE; font-weight: 600;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .35); box-shadow: 0 2px 0 #4C120E, inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+.btn--cancel:active { box-shadow: 0 0 0 #4C120E, inset 0 1px 0 rgba(255, 255, 255, .22); }
+.steps.subs button[aria-current="step"] {
+  background: linear-gradient(#EBCB74, #D2A646); border-color: #8A6A1E; color: #3A2413; text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
+  box-shadow: 0 2px 0 #7A5C18, inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+/* Short answers such as Gate names: equal buttons in even rows, 4 across, or all 8 across when there is room. */
+.opts--even { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.opts--even .opt { padding: 6px 2px; font-size: min(15px, 4.2cqw); }
+@container (min-width: 700px) { .opts--even { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+
+/* Action buttons sit side by side and are only as wide as they need, not stretched across the page. */
+.solo-actions { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
+.solo-actions > .btn, .home .actions > .btn { width: auto; flex: 1 1 150px; max-width: 320px; padding: 6px 12px; line-height: 1.2; text-align: center; }
+.solo-actions > .solo-row { flex: 1 1 220px; max-width: 320px; }
+.solo-actions .btn--big, .home .actions .btn--big { font-size: 16px; }
+.home .actions { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.q-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.q-foot .btn { min-height: 42px; padding: 0 22px; }
+.altarpick-btn { width: 50px; min-height: 64px; }
+.altarpick-btn svg { display: block; }
+
+/* Reference tiles: 3 across on a narrow screen, the tiles shrinking to fit. They drop to 2 across at the
+   same width the symbol buttons above drop from 4 columns to 3 (under 306px: four 72px buttons and three 6px gaps). */
+.tilegrid { grid-template-columns: repeat(auto-fill, minmax(min(150px, max(calc((100% - 21px) / 3), min(calc((100% - 11px) / 2), calc((306px - 100%) * 9999)))), 1fr)); }
+
+/* Altar Card explanation: the text scales with the card, with tighter lines, so every space fits in the card's own shape. */
+.altarcard { container-type: inline-size; }
+.jgrid { font-size: clamp(10.5px, 3.3cqw, 16px); line-height: 1.12; }
+.jcell { padding: clamp(3px, 1.2cqw, 8px); }
+
+/* ---- Turn layout: one card keeps its steps beside it; the question runs full width underneath on a narrow screen. */
+.turn-sec > .turn-media { grid-column: 1; grid-row: 2 / span 2; }
+.turn-sec > .turn-steps { grid-column: 2; grid-row: 2; }
+.turn-sec > .turn-q { grid-column: 2; grid-row: 3; }
+@container (max-width: 560px) {
+  .turn-sec > .turn-media { grid-row: 2; }
+  .turn-sec > .turn-q { grid-column: 1 / -1; margin-top: 6px; }
+  .turn-sec--stack > .turn-media, .turn-sec--stack > .turn-steps, .turn-sec--stack > .turn-q { grid-column: 1; grid-row: auto; }
+}
+
+/* ---- Short answers: equal buttons, as many across as the question has (set per question). */
+.opts--even { grid-template-columns: repeat(var(--c, 4), minmax(0, 1fr)); }
+@container (min-width: 700px) { .opts--even { grid-template-columns: repeat(var(--cw, 8), minmax(0, 1fr)); } }
+
+/* ---- Scroll Tile grid: each Scribe is a Worker in its player's colour. */
+.tt, .tt--you, .tt--opp, .tt--w { background: transparent; color: inherit; }
+.tt--you, .tt--opp, .tt--w { background: #FFFBEF; border: 1.5px solid var(--timber); }
+.tt .wk { width: 58%; height: auto; display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .3)); }
+.tt.is-new { outline: 3px solid var(--leaf); outline-offset: 1px; box-shadow: 0 0 0 5px #5B3516, 0 0 10px 5px rgba(242, 193, 78, .7); }
+.tgrid { position: relative; }
+.tkey { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.tkey span { display: inline-flex; align-items: center; gap: 5px; }
+.tkey .wk { width: 13px; height: auto; }
+.tgrid--small + .tkey { display: none; }
+/* A White Worker's move, drawn from the tile it left to the tile it went to. */
+.tarrow { --s: min(var(--tmax, 46px), calc((100cqw - 25px) / 6)); --p: calc(var(--s) + 5px); position: absolute; height: 0; pointer-events: none;
+  left: calc(50% + var(--x) * var(--p)); top: calc(var(--y) * var(--p) + var(--s) / 2); width: calc(var(--len) * var(--p));
+  transform-origin: 0 0; transform: rotate(var(--turn)); }
+.tarrow i { position: absolute; left: calc(var(--p) * .34); right: calc(var(--p) * .46); top: -3px; height: 6px; border-radius: 3px; background: var(--leaf);
+  box-shadow: 0 0 0 1.5px #5B3516; }
+.tarrow i::after { content: ""; position: absolute; left: 100%; top: 50%; width: 0; height: 0; transform: translateY(-50%);
+  border: 9px solid transparent; border-left: 13px solid #5B3516; border-right: 0; }
+.tarrow i::before { content: ""; position: absolute; z-index: 1; left: calc(100% + 1px); top: 50%; width: 0; height: 0; transform: translateY(-50%);
+  border: 6px solid transparent; border-left: 9px solid var(--leaf); border-right: 0; }
+
+/* ---- The Temple: the real Temple Mount picture with a square to tap over each space. */
+.tmpl { position: relative; width: 100%; max-width: 420px; margin: 0 auto; border-radius: 10px; overflow: hidden; border: 1px solid var(--timber); box-shadow: 0 2px 0 rgba(110, 69, 38, .3); container-type: inline-size; }
+.tmpl--small { max-width: 300px; }
+.tmpl img { display: block; width: 100%; }
+.tc { position: absolute; width: 12.6cqw; height: 12.6cqw; margin: -6.3cqw 0 0 -6.3cqw; padding: 0; border-radius: 1.6cqw; border: .5cqw dashed rgba(91, 53, 22, .55); background: rgba(255, 251, 239, .28); }
+button.tc { cursor: pointer; }
+button.tc:hover { background: rgba(255, 251, 239, .55); }
+.tc.is-full { border: .5cqw solid #4A2D17; background: linear-gradient(145deg, #F4D774 0 34%, #D9A93A 34% 68%, #B98420 68%); box-shadow: inset 0 0 0 .5cqw rgba(255, 255, 255, .35), 0 .5cqw .8cqw rgba(0, 0, 0, .4); }
+.tc.is-new { outline: .8cqw solid var(--leaf); outline-offset: .5cqw; box-shadow: inset 0 0 0 .5cqw rgba(255, 255, 255, .35), 0 0 0 2.1cqw #5B3516, 0 0 3cqw 2.4cqw rgba(242, 193, 78, .8); }
+
+/* ---- Player colours on the start screen */
+.cpick { display: flex; align-items: center; gap: 10px; }
+.cpick > span { flex: 0 0 78px; font-weight: 600; font-size: 14.5px; }
+.cpick-opts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: 1; max-width: 300px; }
+.cpick-btn { min-height: 46px; padding: 4px; border-radius: 8px; border: 1px solid var(--line-strong); background: linear-gradient(#FDF7E8, #F4E7CB); box-shadow: 0 2px 0 rgba(110, 69, 38, .28);
+  display: flex; align-items: center; justify-content: center; }
+.cpick-btn .wk { width: 22px; height: auto; }
+.cpick-btn[aria-pressed="true"] { background: linear-gradient(var(--timber-lt), var(--timber)); border-color: #4A2D17; box-shadow: 0 2px 0 #3D2412, 0 0 0 2px var(--leaf); }
+
+/* ---- Start screen: on a wide screen the panels sit two across instead of one long column. */
+@media (min-width: 900px) {
+  .solo-start { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; max-width: 1040px; }
+  .solo-start > .stephead, .solo-start > .solo-actions { grid-column: 1 / -1; }
+}
+
+/* ---- Turn layout, revised: a picture among the steps sits on the left with the steps that follow it on the right. */
+.turn-sec > .turn-media { grid-row: 2 / span 3; }
+.turn-sec > .turn-pic { grid-column: 2; grid-row: 3; }
+.turn-sec > .turn-q { grid-row: 4; }
+.turn-pic { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 14px; margin-top: 4px; }
+.turn-pic-img { flex: 1 1 190px; max-width: 290px; min-width: 0; }
+.turn-pic > .steps-list { flex: 1 1 170px; min-width: 0; }
+.turn-pic .tmpl, .turn-pic .tgrid { max-width: none; width: 100%; }
+@container (max-width: 560px) {
+  .turn-sec > .turn-media { grid-row: 2; }
+  .turn-sec > .turn-pic { grid-column: 1 / -1; }
+  .turn-sec--stack > .turn-pic { grid-column: 1; grid-row: auto; }
+}
+
+/* ---- Temple pieces: a strip of the three resources that can be placed there (Stone, Wood, Gold). */
+.tc.is-full { background: linear-gradient(135deg, #F1EFE8 0 33.3%, #A9692B 33.3% 66.6%, #F2C533 66.6%); }
+
+/* ---- Human turn: the things to log, side by side when there is room. */
+.yours { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.yours-btn { min-height: 0; height: 100%; justify-content: flex-start; }
+.yours-btn b { font-size: 15px; line-height: 1.25; }
+.solo-actions > .btn[data-solo="undo"] { flex: 0 1 140px; }
+
+/* Main Supply: square, number, then the name on the same line. Four across, or a 2x2 grid on a small screen. */
+.supply { padding: 10px 14px; }
+.supply-row > span { display: flex; align-items: center; justify-content: flex-start; gap: 7px; padding: 4px clamp(10px, 2.4vw, 22px); font-size: 14px; }
+.supply-row .nm { grid-row: auto; grid-column: auto; text-align: left; }
+@media (max-width: 600px) {
+  .supply-row { display: grid; grid-template-columns: auto auto; gap: 4px 0; }
+  .supply-row > span { padding: 4px 16px; }
+  .supply-row > span + span { border-left: none; }
+  .supply-row > span:nth-child(even) { border-left: 1px solid var(--line); }
+}
+.supply-row .nm { order: 3; }
+
+/* Action buttons are only as wide as their words, with even padding. */
+.solo-actions > .btn, .home .actions > .btn, .solo-actions > .btn[data-solo="undo"] { flex: 0 1 auto; width: auto; max-width: 100%; padding-left: 22px; padding-right: 22px; }
+
+/* Player colours: the two rows sit in the middle of the panel. */
+.cpick { justify-content: center; }
+.cpick-opts { flex: 0 1 300px; }
+.cpick + .small { text-align: center; }
+
+/* Human turn options: one per line, full width of the panel, with the same space above and below the words as beside them. */
+.yours { grid-template-columns: minmax(0, 1fr); }
+.yours .btn.yours-btn { padding: 16px 18px; height: auto; min-height: 0; }
+
+/* Number answers: all on one line while each button can be 62px wide, otherwise two even rows. Always equal widths. */
+.opts--num { gap: 6px; grid-template-columns: repeat(auto-fill, minmax(max(calc((100% - (var(--n) - 1) * 6px - 1px) / var(--n)), min(calc((100% - (var(--h) - 1) * 6px - 1px) / var(--h)), calc((var(--n) * 62px - 100%) * 9999))), 1fr)); }
+
+/* Hero Card rewards strip in the Stone Scroll Tile pop-up, with the Round each part belongs to. */
+.herostrip { margin: 10px 0 4px; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
+.herostrip img { display: block; width: 100%; margin: 0; border: 0; border-radius: 0; }
+.herostrip-h { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--timber); color: #FBF1DC; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; text-align: center; }
+.herostrip-h span { padding: 4px 2px; }
+.herostrip { flex: 0 0 auto; }
+
+.herolines { margin: 6px 0 2px; }
+.herolines span { display: block; }
+
+/* ---- Two cards (or a question with no steps yet): the cards sit side by side and centred, the question centred
+   underneath. Once there are steps and the screen is wide, the pair moves left and the steps go beside it. */
+.turn-sec--stack { grid-template-columns: minmax(0, 1fr); }
+.turn-sec--stack > .turn-media, .turn-sec--stack > .turn-steps, .turn-sec--stack > .turn-pic, .turn-sec--stack > .turn-q { grid-column: 1; grid-row: auto; }
+.turn-sec--stack .turn-media { flex-direction: row; align-items: flex-start; justify-content: center; gap: 10px; margin-bottom: 6px; }
+.turn-sec--stack .turn-media > button { flex: 0 1 180px; width: auto; max-width: 180px; min-width: 0; }
+.turn-sec--stack > .turn-q { justify-self: center; width: 100%; max-width: 660px; }
+@container (min-width: 700px) {
+  .turn-sec--stack:not(.turn-sec--center) { grid-template-columns: auto minmax(0, 1fr); }
+  .turn-sec--stack:not(.turn-sec--center) > .turn-media { grid-column: 1; grid-row: 2 / span 2; margin-bottom: 0; }
+  .turn-sec--stack:not(.turn-sec--center) > .turn-media > button { flex: 0 0 170px; }
+  .turn-sec--stack:not(.turn-sec--center) > .turn-steps { grid-column: 2; grid-row: 2; }
+  .turn-sec--stack:not(.turn-sec--center) > .turn-pic { grid-column: 2; grid-row: 3; }
+  .turn-sec--stack:not(.turn-sec--center) > .turn-q { grid-column: 1 / -1; grid-row: 4; }
+}
+
+/* ---- Dead-space audit ----------------------------------------------------------------------------------------- */
+/* Setup, Altar Card: centred; on a wide screen the card and its explanation sit side by side, so no "?" is needed. */
+.altar { margin-left: auto; margin-right: auto; }
+@media (min-width: 1000px) {
+  .altar { max-width: 1240px; }
+  .altar .flipper { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .altar .face { grid-area: auto; }
+  .altar .altarcard .face, .altar .altarcard .face--back { visibility: visible; }
+  .altar .flipbtn { display: none; }
+  .altar .jgrid { font-size: 14px; }
+}
+/* Promo Altar Cards: two across from tablet width. */
+@media (min-width: 700px) { .packlist--altar { grid-template-columns: repeat(2, minmax(0, 620px)); gap: 22px; justify-content: center; } }
+/* New solo game: two columns from tablet width. */
+@media (min-width: 720px) {
+  .solo-start { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; max-width: 1040px; }
+  .solo-start > .stephead, .solo-start > .solo-actions { grid-column: 1 / -1; }
+}
+.altar { width: 100%; }
+/* Home: no stretched gap above the buttons, and the two setup buttons stay side by side on a phone. */
+.home { min-height: 0; }
+.home .spacer { flex: 0 0 0; display: none; }
+@media (max-width: 420px) { .home .actions > .btn { padding-left: 13px; padding-right: 13px; font-size: 15px; } .home .actions { gap: 8px; flex-wrap: nowrap; } }
+
+/* ---- Answer buttons: each only as wide as the longest answer needs (all the same width), centred, never stretched. */
+.opts, .opts--even, .opts--many, .opts--num, .opts--text { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; grid-template-columns: none; margin-left: auto; margin-right: auto; max-width: 100%; }
+.opts .opt { flex: 0 0 auto; width: calc(var(--ch, 3) * 1ch + 34px); min-width: 58px; max-width: 100%; padding: 6px 8px; font-size: 15px; }
+.opts--num { gap: 6px; }
+.opts--num .opt { width: 58px; padding: 6px 0; }
+/* Numbers: one line when they all fit, otherwise two even lines. */
+.opts--num { width: max(calc(var(--h) * 64px), min(calc(var(--n) * 64px), calc((100cqw - var(--n) * 64px - 64px) * 9999))); }
+.solo-q .opt-other { align-self: center; width: auto; min-height: 44px; padding: 6px 18px; }
+
+/* Scroll Tiles after their Scribe is placed: full width under the card and its steps, with bigger tiles. */
+.turn-sec > .turn-pic--wide { grid-column: 1 / -1; display: block; margin-top: 8px; }
+.turn-pic--wide .turn-pic-img { max-width: 640px; margin: 0 auto; flex: none; }
+.turn-pic--wide .tgrid { --tmax: 100px; }
+.turn-pic--wide .tarrow { --tmax: 100px; }
+.turn-pic--wide .tgrid--small + .tkey { display: flex; }
+
+/* ---- Questions in a pop-up; what changed for the automa ---- */
+.dlg--q { width: min(600px, calc(100vw - 20px)); }
+.dlg--q .dlg-head { padding: 9px 16px; }
+.dlg--q .dlg-scroll { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.dlg--q .solo-q { border: none; box-shadow: none; background: transparent; padding: 0; }
+.qcards { display: flex; justify-content: center; align-items: flex-start; gap: 10px; }
+.qcards > button { flex: 0 1 150px; width: auto; max-width: 150px; min-width: 0; }
+.qcards > .fsnip--trade { flex-basis: 200px; max-width: 200px; }
+.qcards > .btn--small { display: none; }
+.dash--chg { width: auto; max-width: 100%; min-width: 200px; align-self: center; }
+.chg-list { display: flex; flex-direction: column; padding: 3px 18px 5px; }
+.chg-it { display: flex; align-items: center; gap: 8px; padding: 7px 0; }
+.chg-it + .chg-it { border-top: 1px solid #C9A77A; }
+.chg-it img, .chg-it .dash-vp { height: 28px; }
+.chg-it img { width: auto; max-width: 34px; object-fit: contain; display: block; border-radius: 4px; }
+.chg-it > b:first-of-type { margin-left: auto; padding-left: 14px; }
+.chg-it b { font-size: 19px; line-height: 1; }
+.chg-up, .dash-it.is-up b { color: #2E7D32; }
+.chg-down, .dash-it.is-down b { color: #B3261E; }
+/* The full-width Scroll Tiles go under the card and its steps at every width. */
+.turn-sec > .turn-pic--wide { grid-row: 5; }
+.chg-it .chg-d, .chg-it .chg-eq { font-size: 19px; line-height: 1; font-weight: 400; }
+.chg-it .chg-eq { color: var(--ink); }
+.chg-it .chg-now { text-decoration: underline; text-underline-offset: 3px; min-width: 1.2em; }
