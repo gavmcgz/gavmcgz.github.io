@@ -116,7 +116,8 @@
     return '<div class="dash" aria-label="What the automa has"><div class="dash-head">The automa</div><div class="dash-grid">' +
       stats(g).map(function (x, i) {
         var d = old ? x[1] - old[i][1] : 0;
-        return '<span class="dash-it' + (d > 0 ? ' is-up' : d < 0 ? ' is-down' : '') + '" role="img" aria-label="' + x[0] + ': ' + x[1] + (d ? ' (' + (d > 0 ? 'up ' : 'down ') + Math.abs(d) + ')' : '') + '" title="' + x[0] + '">' + x[2] + '<b>' + x[1] + '</b></span>';
+        return '<span class="dash-it' + (d > 0 ? ' is-up' : d < 0 ? ' is-down' : '') + '" role="img" aria-label="' + x[0] + ': ' + x[1] + (d ? ' (' + (d > 0 ? 'up ' : 'down ') + Math.abs(d) + ')' : '') + '" title="' + x[0] + '">' + x[2] + '<b>' + x[1] + '</b>' +
+          (d ? '<span class="dash-d">' + (d > 0 ? '+' : '\u2212') + Math.abs(d) + '</span>' : '') + '</span>';
       }).join('') + '</div></div>';
   }
   // Only what the action just shown changed: the number before it, then what was added or taken away.
@@ -336,7 +337,7 @@
       var wasEvent = !!last && EVENTS.indexOf(last.kind) >= 0;
       var owed = !human && g.phase !== 'over' && ((!!last && last.kind === 'turn') || (g.phase === 'turn' && g.turn === 0 && g.first === 'you'));
       var show = last && (!human || wasEvent), was = show && S.history.length ? JSON.parse(S.history[S.history.length - 1]) : null;
-      top = show && was ? changesHtml(g, was) : human ? '' : statusHtml(g);
+      top = show && was ? '' : human ? '' : statusHtml(g);
       body = (show ? '<div class="solo-panel solo-result">' +
         (last.focus ? '<div class="eyebrow">' + esc(last.title) + '</div>' + turnHtml(last.steps, last.rows, last.focus, last.scheme) : otherHtml(last.title, last.steps)) + '</div>' : '') +
         (show && was ? statusHtml(g, was) : '') +

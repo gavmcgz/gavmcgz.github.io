@@ -837,3 +837,10 @@ button.tc:hover { background: rgba(255, 251, 239, .55); }
 .chg-it .chg-now { text-decoration: underline; text-underline-offset: 3px; min-width: 1.2em; }
 /* The slide arrows of a zoomed-in board always sit above the "?" badges of the tiles. */
 .pan { z-index: 5; }
+/* What the last action added or took away, beside the new number in the automa's table. */
+.dash-it.is-up b, .dash-it.is-down b { min-width: 0; }
+.dash-d { font-size: 17px; line-height: 1; font-weight: 600; margin-left: -2px; }
+.dash-it.is-up .dash-d { color: #2E7D32; }
+.dash-it.is-down .dash-d { color: #B3261E; }
+/* The change sits like an exponent, raised at the top-right of the number. */
+.dash-d { font-size: 13px; font-weight: 700; margin-left: -5px; align-self: flex-start; transform: translateY(-2px); }
