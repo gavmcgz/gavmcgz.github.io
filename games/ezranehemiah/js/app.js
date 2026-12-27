@@ -470,3 +470,25 @@
     altar: function () { return state.altar; } };      // the Altar Card side drawn in Setup, if any
   render();
 })();
+
+// Inside the MyAutoma home page this helper runs in a frame that is as tall as the phone's largest screen
+// (100vh), which is taller than what shows while the browser's address bar is on screen, so the bottom of
+// every page was cut off. Keep the frame exactly as tall as the space that is really visible.
+(function () {
+  try {
+    var frame = window.frameElement, host = window.parent;
+    if (!frame || host === window) return;
+    var fit = function () {
+      var vv = host.visualViewport, h = vv ? vv.height : host.innerHeight;
+      frame.style.height = Math.max(240, Math.floor(h - frame.getBoundingClientRect().top)) + 'px';
+    };
+    fit();
+    host.addEventListener('resize', fit);
+    if (host.visualViewport) host.visualViewport.addEventListener('resize', fit);
+    window.addEventListener('pagehide', function () {
+      host.removeEventListener('resize', fit);
+      if (host.visualViewport) host.visualViewport.removeEventListener('resize', fit);
+      frame.style.height = '';
+    });
+  } catch (e) { /* a frame on another site: nothing to do */ }
+})();
