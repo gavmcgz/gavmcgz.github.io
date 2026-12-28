@@ -286,7 +286,7 @@
   function optsClass(options) {
     var n = options.length, longest = Math.max.apply(null, options.map(function (o) { return o.label.length; }));
     var num = longest < 3;
-    return (num ? ' opts--num' : ' opts--text') + '" style="--ch:' + longest + ';--n:' + n + ';--h:' + (n <= 4 ? n : Math.ceil(n / 2));
+    return (num ? ' opts--num' : ' opts--text') + (n === 2 && !num ? ' opts--pair' : '') + '" style="--ch:' + longest + ';--n:' + n + ';--h:' + (n <= 4 ? n : Math.ceil(n / 2));
   }
   function questionHtml(q, canBack) {
     var opts = q.options.map(function (o) {
@@ -299,11 +299,11 @@
  (q.grid ? gridHtml(tiles || q.grid, true) : q.temple ? templeHtml(temple || q.temple, true)
         : '<div class="opts' + optsClass(q.options) + '">' + opts + '</div>') +
       (q.other ? '<button type="button" class="btn opt-other" data-solo-answer="' + esc(JSON.stringify(q.other.v)) + '">' + esc(q.other.label) + '</button>' : '') +
-      (canBack ? '<button type="button" class="linkbtn" data-solo="back">Change the last answer</button>' : '') +
       '<div class="q-foot">' +
       (q.grid ? '<button type="button" class="btn btn--yes" data-solo="tiles">Confirm</button>' : '') +
       (q.temple ? '<button type="button" class="btn btn--yes" data-solo="templeok">Confirm</button>' : '') +
       (q.multi ? '<button type="button" class="btn btn--yes" data-solo="ticks"' + (picked.length ? '' : ' disabled') + '>Done</button>' : '') +
+      (canBack ? '<button type="button" class="btn" data-solo="back">Previous question</button>' : '') +
       '<button type="button" class="btn btn--cancel" data-solo="undo">Cancel</button></div></div>';
   }
   function whoFirst(g) {
