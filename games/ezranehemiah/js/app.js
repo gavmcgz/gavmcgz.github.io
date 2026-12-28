@@ -101,7 +101,7 @@
     return '<div class="topbar"><button type="button" class="btn navhome" data-act="home" aria-label="Home">' + HOME_ICON + '</button>' +
       '<div class="steps cats"><button type="button" data-cat="setup"' + cur(cat === 'setup') + '>Setup</button>' +
       '<button type="button" data-cat="ref"' + cur(cat === 'ref') + '>Reference</button>' +
-      '<button type="button" data-cat="solo"' + cur(cat === 'solo') + '>Solo</button></div>' +
+      '<button type="button" data-cat="solo"' + cur(cat === 'solo') + '>Solo Helper</button></div>' +
       '<div class="steps subs">' + subs + '</div></div>';
   }
   function refTop(title) {

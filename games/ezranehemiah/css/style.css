@@ -935,3 +935,11 @@ button.tc:hover { background: rgba(255, 251, 239, .55); }
 .tkey .wk { width: 17px; }
 /* Rows are closer together now, so the arrow of a White Worker's move starts and ends nearer the tile centres. */
 .tarrow i { left: calc(var(--p) * .24); right: calc(var(--p) * .36); }
+
+/* ---- Scheme Card cut off under the row that was taken (the height is set in solo.js). */
+.pcard-in { display: block; position: relative; }
+
+/* ---- New solo game: the Altar Card's arrows shrink with the card, keeping the same proportions. */
+.altarpick { container-type: inline-size; }
+.altarpick-btn { width: min(50px, 11.9cqw); min-height: min(64px, 15.2cqw); }
+.altarpick-btn svg { width: 60%; height: auto; }

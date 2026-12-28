@@ -224,6 +224,9 @@
         (q ? '<div class="turn-q">' + q + '</div>' : '') + '</section>';
     };
     var picks = steps.some(function (s) { return s.help === 'pick'; });      // the Focus Card chose between tiles
+    // Once a row is taken the card is cut off just under it: the rows below play no part in this turn.
+    // (The number is how far down the card that row ends.)
+    var taken = rows && rows.length && rows[rows.length - 1].ok ? rows.length : 0, cut = taken === 1 ? 0.375 : taken === 2 ? 0.655 : 0;
     var qs = question ? question.sec : '', aim = usesFocus(steps, question), trade = list('trade') || qs === 'trade', started = trade || list('scheme') || (rows || []).length || qs === 'scheme';
     // In the question pop-up only the Focus Card is shown, and only when the question is about where it points.
     if (cardsOnly) return question && question.help === 'target' ? '<div class="qcards"><button type="button" class="pcard pcard--btn" data-solo="fullcard" aria-label="Show the full Focus Card">' +
@@ -232,8 +235,8 @@
     return (cardsOnly ? '' : list('')) +
       (trade ? part(1, 'trade', snippet(focus, 'trade', 'the Trades of the ' + f.name + ' card'), ['trade']) : '') +
       (started ? part(2, 'scheme',
-        '<button type="button" class="pcard pcard--btn" data-solo="fullscheme" aria-label="Show the full Scheme Card">' +
-        '<img src="img/solo/scheme-' + scheme + '.webp" alt="Scheme Card">' + shade + '<span class="fsnip-more" aria-hidden="true">Full card</span></button>' +
+        '<button type="button" class="pcard pcard--btn' + (cut ? ' pcard--cut" style="aspect-ratio:508/' + Math.round(792 * cut) : '') + '" data-solo="fullscheme" aria-label="Show the full Scheme Card">' +
+        '<span class="pcard-in"><img src="img/solo/scheme-' + scheme + '.webp" alt="Scheme Card">' + shade + '</span><span class="fsnip-more" aria-hidden="true">Full card</span></button>' +
         (aim ? '<button type="button" class="pcard pcard--btn" data-solo="fullcard" aria-label="Show the full Focus Card">' +
           '<img src="img/solo/focus-' + focus + '.webp" alt="Focus Card: ' + esc(f.name + ', ' + L.dirWords(f)) + '">' +
           '<span class="srow srow--trades is-later"></span>' + aimMark(f) + '<span class="fsnip-more" aria-hidden="true">Full card</span></button>'
