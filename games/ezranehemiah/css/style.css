@@ -961,3 +961,15 @@ button.tc:hover { background: rgba(255, 251, 239, .55); }
 /* The Hero the automa took, beside the step that says to remove its card. */
 .step-thumb { flex: none; width: 76px; border-radius: 5px; border: 1px solid var(--timber); margin: 3px 4px 3px 0; }
 @media (max-width: 640px) { .step-thumb { width: 48px; align-self: flex-start; margin-top: 5px; } }
+
+/* ---- The Temple space the automa fills this turn: a large pulsing gold ring, like the one on the Focus Card,
+   and the rest of the Temple slightly faded so the ringed space is the brightest thing in the picture. */
+.tmpl:has(.tc.is-new) > img { filter: saturate(.55) brightness(.8); }
+.tmpl:has(.tc.is-new) .tc:not(.is-new) { opacity: .6; }
+.tc.is-new { z-index: 1; outline: none; box-shadow: inset 0 0 0 .5cqw rgba(255, 255, 255, .45); }
+/* A thick square frame rather than a circle, so frames on neighbouring rows do not run into each other. */
+.tc.is-new::after { content: ""; position: absolute; inset: -1.7cqw; border-radius: 2.6cqw;
+  border: 1.2cqw solid #F2C14E; box-shadow: 0 0 0 .5cqw #5B3516, inset 0 0 0 .5cqw #5B3516, 0 0 3cqw 1cqw rgba(242, 193, 78, .8);
+  animation: tc-pulse 1s ease-in-out infinite alternate; }
+@keyframes tc-pulse { to { box-shadow: 0 0 0 .5cqw #5B3516, inset 0 0 0 .5cqw #5B3516, 0 0 6cqw 3cqw rgba(255, 214, 102, 1); } }
+@media (prefers-reduced-motion: reduce) { .tc.is-new::after { animation: none; } }
