@@ -142,8 +142,9 @@
     steps.forEach(function (s) { if (s.help && keys.indexOf(s.help) < 0) keys.push(s.help); });
     return keys.join(',');
   }
+  var TILE_SHAPE = 1.4;      // a Scroll Tile space: width / height
   var TILE = { '': 'empty', you: 'the human\u2019s Scribe', opp: 'the automa\u2019s Scribe', w: 'a White Worker' };
-  // The Scroll Tiles as plain squares, top row first, each Scribe as a Worker in its player's colour.
+  // The Scroll Tiles as plain spaces, top row first, each Scribe as a Worker in its player's colour.
   // edit: tiles can be tapped. mark: [row, index] of the tile to ring. move: a White Worker's move, { from, to }, drawn as an arrow.
   function gridHtml(t, edit, mark, move) {
     // A tile's centre, in tile widths from the middle of the grid (x) and from the top row (y).
@@ -151,6 +152,8 @@
     var arrow = '';
     if (move && move.to) {
       var a = at(move.from), b = at(move.to), dx = b[0] - a[0], dy = b[1] - a[1];
+      // A row is 1 / TILE_SHAPE as tall as a tile is wide (the same number as in style.css).
+      dy /= TILE_SHAPE;
       arrow = '<span class="tarrow" style="--x:' + a[0] + ';--y:' + a[1] + ';--len:' + Math.sqrt(dx * dx + dy * dy).toFixed(3) +
         ';--turn:' + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1) + 'deg" aria-hidden="true"><i></i></span>';
     }
@@ -286,19 +289,26 @@
   function optsClass(options) {
     var n = options.length, longest = Math.max.apply(null, options.map(function (o) { return o.label.length; }));
     var num = longest < 3;
+    if (options[0].icon) return ' opts--icon';
     return (num ? ' opts--num' : ' opts--text') + (n === 2 && !num ? ' opts--pair' : '') + '" style="--ch:' + longest + ';--n:' + n + ';--h:' + (n <= 4 ? n : Math.ceil(n / 2));
   }
   function questionHtml(q, canBack) {
     var opts = q.options.map(function (o) {
+      // An answer that is a symbol on the board is shown as that symbol.
+      var face = o.icon ? '<img src="img/icons/' + o.icon + '.webp" alt="' + esc(o.label) + '">' : esc(o.label), tip = o.icon ? ' title="' + esc(o.label) + '"' : '';
       return q.multi
-        ? '<button type="button" class="opt" data-solo-tick="' + o.v + '" aria-pressed="' + (picked.indexOf(o.v) >= 0) + '">' + esc(o.label) + '</button>'
-        : '<button type="button" class="opt" data-solo-answer="' + esc(JSON.stringify(o.v)) + '">' + esc(o.label) + '</button>';
+        ? '<button type="button" class="opt" data-solo-tick="' + o.v + '" aria-pressed="' + (picked.indexOf(o.v) >= 0) + '"' + tip + '>' + face + '</button>'
+        : '<button type="button" class="opt" data-solo-answer="' + esc(JSON.stringify(o.v)) + '"' + tip + '>' + face + '</button>';
     }).join('');
-    return '<div class="solo-q" id="solo-q"><div class="note-head"><b>' + fmt(q.text) + '</b>' + helpBtn(q.help) + '</div>' +
+    // Where to look, then the question itself on a line of its own.
+    var parts = /^(.+[.!]) ([^.!?]+\?)$/.exec(q.text);
+    var text = parts ? '<span class="q-lead">' + fmt(parts[1]) + '</span><span class="q-ask">' + fmt(parts[2]) + '</span>' : fmt(q.text);
+    var other = q.other ? '<button type="button" class="btn opt-other" data-solo-answer="' + esc(JSON.stringify(q.other.v)) + '">' + esc(q.other.label) + '</button>' : '';
+    return '<div class="solo-q" id="solo-q"><div class="note-head"><b>' + text + '</b>' + helpBtn(q.help) + '</div>' +
       (q.note ? '<p class="small muted">' + fmt(q.note) + '</p>' : '') +
  (q.grid ? gridHtml(tiles || q.grid, true) : q.temple ? templeHtml(temple || q.temple, true)
-        : '<div class="opts' + optsClass(q.options) + '">' + opts + '</div>') +
-      (q.other ? '<button type="button" class="btn opt-other" data-solo-answer="' + esc(JSON.stringify(q.other.v)) + '">' + esc(q.other.label) + '</button>' : '') +
+        : '<div class="q-answers"><div class="opts' + optsClass(q.options) + '">' + opts + '</div>' + other + '</div>') +
+      (q.grid || q.temple ? other : '') +
       '<div class="q-foot">' +
       (q.grid ? '<button type="button" class="btn btn--yes" data-solo="tiles">Confirm</button>' : '') +
       (q.temple ? '<button type="button" class="btn btn--yes" data-solo="templeok">Confirm</button>' : '') +
@@ -348,14 +358,15 @@
             : '<button type="button" class="btn btn--primary btn--big" data-solo="tab-new">New solo game</button>') +
         '<button type="button" class="btn btn--big" data-solo="undo"' + (S.history.length ? '' : ' disabled') + '>Undo</button></div>';
     }
-    return '<div class="stephead"><div class="txt"><div class="eyebrow">Solo Mode ' + stars(g.side) + '</div><h1>' + head + '</h1>' +
-      (sub ? '<p class="small muted">' + esc(sub) + '</p>' : '') + '</div></div>' +
-      '<div class="solo-play"><div class="solo-main">' + top + body + '</div></div>';
+    // The title belongs to the column under it, so it sits inside that column and lines up with it.
+    return '<div class="solo-play"><div class="solo-main">' +
+      '<div class="stephead"><div class="txt"><div class="eyebrow">Solo Mode ' + stars(g.side) + '</div><h1>' + head + '</h1>' +
+      (sub ? '<p class="small muted">' + esc(sub) + '</p>' : '') + '</div></div>' + top + body + '</div></div>';
   }
   function logHtml() {
     var log = store.S.g.log;
     return '<div class="stephead"><div class="txt"><div class="eyebrow">Solo Mode</div><h1>Log</h1></div></div>' +
-      (log.length ? '<div class="solo-log">' + log.slice().reverse().map(function (e) {
+      (log.length ? '<div class="solo-log">' + log.map(function (e) {
         return '<div class="solo-panel"><div class="eyebrow">' + esc(e.title) + '</div>' +
           (e.focus ? '<p class="small muted">Focus Card: ' + D.FOCUS[e.focus].name + '. Scheme Card row ' + (e.rows.length) + '.</p>' : '') +
           stepsHtml(e.steps, e.rows, !!e.focus, false) + '</div>';
@@ -496,7 +507,10 @@
         var hp = document.getElementById('solo-human');
         if (hp) hp.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         return true;
-      case 'tab-play': case 'tab-log': case 'tab-new': store.tab = d.solo.slice(4); done(false); window.scrollTo(0, 0); return true;
+      case 'tab-play': case 'tab-log': case 'tab-new':
+        store.tab = d.solo.slice(4); done(false);
+        // The Log runs from the first turn down to the latest, and opens at the latest.
+        window.scrollTo(0, store.tab === 'log' ? document.documentElement.scrollHeight : 0); return true;
       case 'go': L.start(S, L.next(S).kind); done(); if (!S.pending) window.scrollTo(0, 0); return true;
       case 'tiles': L.answer(S, tiles || S.pending.res.question.grid); done(); return true;
       case 'templeok': L.answer(S, temple || S.pending.res.question.temple); done(); return true;

@@ -904,3 +904,34 @@ button.tc:hover { background: rgba(255, 251, 239, .55); }
 @media (min-width: 720px) { .solo-start { align-items: stretch; } }
 /* Human turn: the panel is only as wide as its longest line, centred, so its three options are not bars across the page. */
 #solo-human { align-self: center; width: fit-content; max-width: 100%; }
+
+/* ---- Solo: the title sits inside the column it belongs to ---- */
+/* With no action panel on screen (the Human turn, or only the automa's table), the column is as wide as what it holds. */
+.solo-main:not(:has(> .solo-result)) { flex: 0 1 auto; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; }
+/* The automa's table keeps its full size there, so the column is never narrower than it. */
+.solo-main > .dash:not(.dash--chg) { width: 440px; max-width: 100%; }
+
+/* ---- Questions: where to look, then the question on its own line; the answers and the "none" answer share a row when they fit. */
+.q-lead, .q-ask { display: block; }
+.q-ask { margin-top: 6px; }
+.q-answers { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; }
+.q-answers > .opts { flex: 0 1 auto; margin: 0; }
+.q-answers > .opt-other, .solo-q .q-answers > .opt-other { min-height: 48px; }
+/* Answers that are symbols on the board. */
+.opts--icon .opt { width: 72px; min-width: 0; padding: 8px 0; display: flex; align-items: center; justify-content: center; }
+.opts--icon .opt img { display: block; height: 44px; width: auto; }
+
+/* ---- Scroll Tile spaces are wider than tall, like the tiles (1.4 to 1, the same number as TILE_SHAPE in solo.js). */
+.tgrid { --tmax: 64px; gap: calc(5px / 1.4); }
+.tgrid:not(.tgrid--small) { --tmax: 84px; }
+.turn-pic--wide .tgrid, .turn-pic--wide .tarrow { --tmax: 104px; }
+.turn-pic--wide .turn-pic-img { max-width: 660px; }
+.tt { width: min(var(--tmax), calc((100cqw - 25px) / 6)); aspect-ratio: 1.4; }
+.tt .wk { width: auto; height: 82%; }
+.tarrow { --s: min(var(--tmax), calc((100cqw - 25px) / 6)); top: calc((var(--y) * var(--p) + var(--s) / 2) / 1.4); }
+/* The key under the tiles. */
+.tkey { gap: 6px 20px; margin-top: 10px; font-size: 15px; color: var(--ink); }
+.tkey span { gap: 7px; }
+.tkey .wk { width: 17px; }
+/* Rows are closer together now, so the arrow of a White Worker's move starts and ends nearer the tile centres. */
+.tarrow i { left: calc(var(--p) * .24); right: calc(var(--p) * .36); }

@@ -263,7 +263,7 @@
   function clearSpace(c, n, isWall) {
     if (!n) return;
     var colour = isWall ? c.ask({ id: 'blessing', help: 'clear', text: 'Which Blessing is printed on that Wall space?',
-      options: [{ v: 'red', label: 'Red' }, { v: 'purple', label: 'Purple' }, { v: 'orange', label: 'Orange' }] }) : null;
+      options: [{ v: 'red', label: 'Red', icon: 'blessing-red' }, { v: 'purple', label: 'Purple', icon: 'blessing-purple' }, { v: 'orange', label: 'Orange', icon: 'blessing-orange' }] }) : null;
     c.g.gold += n;
     c.say('Clear all the rubble from it: they gain ' + n + ' Gold.', 'clear');
     if (colour) gainBlessing(c, colour, 'Wall space cleared: ');
