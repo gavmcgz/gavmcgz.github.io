@@ -191,11 +191,15 @@
   function moveBoard(sc, board, toW, toX, animate, done) {
     cancelAnimationFrame(anim);
     var fromW = board.offsetWidth, fromX = sc.scrollLeft, t0 = null;
+    // The panel hugs the board: narrower than the page when the board is, the full width otherwise.
+    var edge = sc.offsetWidth - sc.clientWidth, room = sc.parentNode.clientWidth - edge;
     var still = !animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function frame(t) {
       if (t0 === null) t0 = t;
       var p = still ? 1 : Math.min(1, (t - t0) / 340), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-      board.style.width = (fromW + (toW - fromW) * e) + 'px';
+      var w = fromW + (toW - fromW) * e;
+      board.style.width = w + 'px';
+      sc.style.width = w < room - 0.5 ? (w + edge) + 'px' : '';
       sc.scrollLeft = fromX + (toX - fromX) * e;
       if (p < 1) anim = requestAnimationFrame(frame); else { updatePan(); if (!still && done) done(); }
     }
@@ -204,10 +208,13 @@
   function layoutBoard(animate, keep) {
     var sc = document.getElementById('board-scroll');
     if (!sc) return;
-    var board = sc.querySelector('.stage'), cw = sc.clientWidth, zoomed = !!state.zoomed;
+    // The room for the board is the page column, not the panel, which shrinks to fit a board held back by the screen's height.
+    var board = sc.querySelector('.stage'), cw = sc.parentNode.clientWidth - (sc.offsetWidth - sc.clientWidth), zoomed = !!state.zoomed;
     var top = sc.getBoundingClientRect().top + window.scrollY;
     var tiles = board.classList.contains('tilestage'), ratio = board.offsetWidth / board.offsetHeight;
     var fit = tiles ? cw : Math.min(cw, Math.max(Math.min(cw, 320), (window.innerHeight - 190) * ratio));
+    // Nearly the full width: fill it, so the board's edges line up with everything else.
+    if (fit > cw * 0.92) fit = cw;
     var z = Math.min(tiles ? 4 : 2.6, Math.max(tiles ? 1.2 : 1.3, (window.innerHeight - top - 14) / (cw / ratio)));
     var toW = Math.round(zoomed ? cw * z : fit), nowW = board.offsetWidth;
     var frac = keep != null ? keep : nowW > cw + 1 ? sc.scrollLeft / (nowW - cw) : 0.5;

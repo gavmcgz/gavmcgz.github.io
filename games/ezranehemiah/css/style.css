@@ -849,3 +849,58 @@ button.tc:hover { background: rgba(255, 251, 239, .55); }
 .opts--pair .opt { flex: 0 1 auto; width: auto; min-width: 76px; padding: 6px 16px; }
 .q-foot { flex-wrap: wrap; }
 @media (max-width: 420px) { .q-foot .btn { padding: 0 14px; } }
+
+/* ==========================================================================
+   Desktop: one centred block, nothing stretched.
+   Every screen sits in a 960px column (the width at which the board, six Scroll Tiles and three Wall Cards
+   all fit without empty panel around them). Narrower windows keep the responsive layout they had.
+   ========================================================================== */
+.setup, .solo { max-width: 988px; }
+/* The board's panel is only as wide as the board inside it (the width is set in app.js), and sits centred. */
+.board-scroll { margin-left: auto; margin-right: auto; }
+.hints { justify-content: center; }
+
+/* Navigation: every button is as wide as the longest label in its group, never a bar across the page. */
+@media (min-width: 641px) {
+  .topbar { justify-content: center; gap: 4px 8px; }
+  .topbar::before { content: ""; flex: 0 0 100%; order: 1; }
+  .topbar .steps, .topbar .steps.subs, .steps.packtabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: 0 0 auto; }
+  .topbar .steps.subs { order: 2; }
+  .topbar .steps.subs:empty { display: none; }
+  .topbar .steps button, .steps.packtabs button { padding: 0 18px; white-space: nowrap; }
+  .steps.packtabs { width: fit-content; max-width: 100%; margin: 4px auto 0; }
+  /* Rubble: the zoom buttons, Draw again and the reminder sit on the title's line, at its right. */
+  .stephead .tools--row { flex: 0 1 auto; }
+}
+/* Wide enough for one line: the sections on the left, the pages of the current section on the right. */
+@media (min-width: 900px) {
+  .topbar { justify-content: flex-start; gap: 8px; }
+  .topbar::before { display: none; }
+  .topbar .steps.subs { order: 0; margin-left: auto; }
+}
+
+/* Choices of two or three (Players, Solo Board side): equal buttons, centred. */
+.seg { justify-content: center; }
+.seg button { flex: 0 0 auto; min-width: 76px; padding: 0 18px; }
+
+/* Home: a centred column; each button is as wide as its words. */
+.home .group { align-items: center; text-align: center; }
+.home .group > .packs, .home .group > .refs { align-self: stretch; text-align: left; }
+.home .group > .btn--big { width: auto; padding: 6px 22px; }
+@media (min-width: 480px) {
+  .refs { justify-content: center; }
+  .refs .btn { flex: 0 0 auto; padding: 0 14px; }
+}
+
+/* Reference, Character Cards: the ten names in two even rows of five. */
+@media (min-width: 820px) { .chips { grid-template-columns: repeat(5, 150px); justify-content: center; } }
+
+/* Solo log: a narrower column, so short lines do not leave half a panel empty. */
+.solo-log, .setup:has(> .solo-log) > .stephead { width: 100%; max-width: 720px; margin-left: auto; margin-right: auto; }
+/* Words that belong to a centred group of buttons are centred with it. */
+.seg + .small { text-align: center; }
+@media (min-width: 641px) { .packhint { text-align: center; } }
+/* New solo game: the two panels of a row are the same height. */
+@media (min-width: 720px) { .solo-start { align-items: stretch; } }
+/* Human turn: the panel is only as wide as its longest line, centred, so its three options are not bars across the page. */
+#solo-human { align-self: center; width: fit-content; max-width: 100%; }
