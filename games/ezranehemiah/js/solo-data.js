@@ -45,11 +45,11 @@
 
   // Scroll rows, bottom to top: number of tiles, and the Food stacked at the end during setup.
   var SCROLL = { 1: { tiles: 3, food: 0 }, 2: { tiles: 4, food: 1 }, 3: { tiles: 5, food: 2 }, 4: { tiles: 6, food: 3 } };
-  // Hero Cards: the rewards for Rounds 1, 2 and 3.
+  // Hero Cards: the rewards for Rounds 1, 2 and 3. tile: the Stone Scroll Tile that gives the card (its picture is in img/tiles).
   var HEROES = {
-    nehemiah: { name: 'Nehemiah', rewards: [[['stone', 1]], [['gold', 1]], [['wild', 1]]] },
-    zerubbabel: { name: 'Zerubbabel', rewards: [[['food', 2]], [['gold', 1]], [['wild', 1]]] },
-    ezra: { name: 'Ezra', rewards: [[['cinders', 1]], [['gold', 1]], [['wild', 1]]] }
+    nehemiah: { tile: 's1', name: 'Nehemiah', rewards: [[['stone', 1]], [['gold', 1]], [['wild', 1]]] },
+    zerubbabel: { tile: 's2', name: 'Zerubbabel', rewards: [[['food', 2]], [['gold', 1]], [['wild', 1]]] },
+    ezra: { tile: 's3', name: 'Ezra', rewards: [[['cinders', 1]], [['gold', 1]], [['wild', 1]]] }
   };
 
   // The 10 Gates, clockwise from the top-left corner.

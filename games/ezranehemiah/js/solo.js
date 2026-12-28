@@ -72,6 +72,22 @@
     var ids = D.ALTAR.map(function (a) { return a.id; });
     store.altar = ids[(ids.indexOf(altarId()) + by + ids.length) % ids.length];
   }
+  // The Heroes on the bottom row of Scroll Tiles, left to right, for the next game:
+  // as last set here, else as drawn in Setup, else in the order of the rulebook.
+  function heroOrder() {
+    var all = Object.keys(D.HEROES), byTile = {};
+    all.forEach(function (id) { byTile[D.HEROES[id].tile] = id; });
+    var o = store.heroes || (A().heroes() || []).map(function (t) { return byTile[t]; });
+    return o.length === 3 && all.every(function (id) { return o.indexOf(id) >= 0; }) ? o : all;
+  }
+  var SWAP = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.500h15M15.500 4.500l4 4-4 4M20 15.500H5M8.500 11.500l-4 4 4 4"/></svg>';
+  function heroesHtml() {
+    var o = heroOrder(), place = ['left', 'middle', 'right'];
+    return '<div class="solo-panel solo-panel--heroes"><div class="note-head"><b>Hero tiles</b>' + helpBtn('hero') + '</div><div class="heropick">' + o.map(function (id, i) {
+      return (i ? '<button type="button" class="btn heroswap" data-solo-swap="' + (i - 1) + '" aria-label="Swap the ' + place[i - 1] + ' and ' + place[i] + ' Heroes">' + SWAP + '</button>' : '') +
+        '<img src="img/tiles/' + D.HEROES[id].tile + '.webp" alt="' + place[i].charAt(0).toUpperCase() + place[i].slice(1) + ': ' + D.HEROES[id].name + '">';
+    }).join('') + '</div><p class="small muted">Match the bottom row of Scroll Tiles on the board.</p></div>';
+  }
   function startHtml() {
     var s = D.SIDES[store.side].start, has = !!store.S;
     var card = D.ALTAR.filter(function (a) { return a.id === altarId(); })[0];
@@ -83,13 +99,13 @@
         return '<button type="button" data-solo-side="' + id + '" aria-pressed="' + (store.side === id) + '">' + stars(id) + '</button>';
       }).join('') + '</div>' +
       '<p class="small muted">' + (store.side === 'A' ? 'The side with 1 star on the brown banner. Use it for first games.' : 'The side with 2 stars: a harder automa.') + '</p></div>' +
-      coloursHtml() +
+      coloursHtml() + heroesHtml() +
       '<div class="solo-panel"><div class="note-head"><b>Altar Card</b>' + helpBtn('judgment') + '</div>' +
       '<div class="altarpick"><button type="button" class="btn altarpick-btn" data-solo="altar-prev" aria-label="Previous Altar Card"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
       '<img src="img/altar/' + card.id + '.webp" alt="Altar Card: the Prophets start on ' + card.flags[0].join(' and ') + '">' +
       '<button type="button" class="btn altarpick-btn" data-solo="altar-next" aria-label="Next Altar Card"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M9 4.5 16.5 12 9 19.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>' +
       '<div class="q-foot"><button type="button" class="btn" data-solo="altar-random">Randomize</button></div></div>' +
-      '<div class="solo-panel"><div class="note-head"><b>Set up the automa</b>' + helpBtn('setup') + '</div><ul class="solo-list">' +
+      '<div class="solo-panel solo-panel--setup"><div class="note-head"><b>Set up the automa</b>' + helpBtn('setup') + '</div><ul class="solo-list">' +
       '<li>' + fmt(s.workers + ' Worker' + (s.workers > 1 ? 's' : '') + ', ' + s.silver + ' Silver and ' + s.gold + ' Gold in their Supply.') + '</li>' +
       '<li>1 Levite: 1 of their Workers from the Main Supply on the bottom space of their column of the Levite Track, near the bottom-left of the Main Board. The human places 1 the same way.</li>' +
       '<li>A Gatekeeper: 1 of their Workers from the Main Supply on each of the two corner Gates the human does not take.</li>' +
@@ -183,7 +199,7 @@
   function picOf(s) { return s.grid ? gridHtml(s.grid.t, false, s.grid.mark, s.grid.move) : s.temple ? templeHtml(s.temple.t, false, s.temple.marks) : ''; }
   // noPic: the step's picture is drawn elsewhere (beside the steps that follow it).
   function stepLi(s, withHelp, noPic) {
-    return '<li class="step step--' + s.kind + '"><span class="t">' + fmt(s.t) + '</span>' + (withHelp ? helpBtn(s.help) : '') + '</li>' + (noPic ? '' :
+    return '<li class="step step--' + s.kind + '">' + (s.hero ? '<img class="step-thumb" src="img/tiles/' + D.HEROES[s.hero].tile + '.webp" alt="">' : '') + '<span class="t">' + fmt(s.t) + '</span>' + (withHelp ? helpBtn(s.help) : '') + '</li>' + (noPic ? '' :
       (s.grid ? '<li class="step step--grid">' + gridHtml(s.grid.t, false, s.grid.mark, s.grid.move) + '</li>' : '') +
       (s.temple ? '<li class="step step--grid">' + templeHtml(s.temple.t, false, s.temple.marks) + '</li>' : ''));
   }
@@ -496,6 +512,10 @@
       temple[sp[0]][+sp[1]] = temple[sp[0]][+sp[1]] ? 0 : 1;
       A().render(); return true;
     }
+    if (d.soloSwap) {
+      var ho = heroOrder().slice(), hi = +d.soloSwap, hold = ho[hi];
+      ho[hi] = ho[hi + 1]; ho[hi + 1] = hold; store.heroes = ho; save(); A().render(); return true;
+    }
     if (d.soloColour) { var wc = d.soloColour.split('-'); setColour(wc[0], wc[1]); save(); A().render(); return true; }
     if (d.soloEvent) { document.getElementById('dlg-tile').close(); L.start(S, d.soloEvent); store.tab = 'play'; done(); return true; }
     switch (d.solo) {
@@ -504,7 +524,8 @@
         var all = D.ALTAR.map(function (a) { return a.id; }).filter(function (id) { return id !== altarId(); });
         store.altar = all[Math.floor(Math.random() * all.length)]; save(); A().render(); return true;
       case 'altar-prev': case 'altar-next': stepAltar(d.solo === 'altar-next' ? 1 : -1); save(); A().render(); return true;
-      case 'new': store.S = L.newSession(store.side, null, altarId()); store.tab = 'play'; store.human = null; done(); window.scrollTo(0, 0); showReminder(); return true;
+      // The order is for this game only: the next game starts again from the tiles drawn in Setup.
+      case 'new': store.S = L.newSession(store.side, null, altarId(), heroOrder()); store.heroes = null; store.tab = 'play'; store.human = null; done(); window.scrollTo(0, 0); showReminder(); return true;
       case 'human':
         store.human = turnKey(S.g); done(false);
         var hp = document.getElementById('solo-human');

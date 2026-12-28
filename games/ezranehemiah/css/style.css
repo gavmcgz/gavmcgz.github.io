@@ -943,3 +943,21 @@ button.tc:hover { background: rgba(255, 251, 239, .55); }
 .altarpick { container-type: inline-size; }
 .altarpick-btn { width: min(50px, 11.9cqw); min-height: min(64px, 15.2cqw); }
 .altarpick-btn svg { width: 60%; height: auto; }
+
+/* ---- New solo game: the Heroes on the bottom row of Scroll Tiles, left to right, with a swap button between neighbours. */
+.heropick { display: flex; align-items: center; justify-content: center; gap: 6px; container-type: inline-size; }
+.heropick img { display: block; flex: 0 1 130px; min-width: 0; width: 130px; border-radius: 6px; border: 1px solid var(--timber); box-shadow: 0 2px 0 rgba(110, 69, 38, .3); }
+.heroswap, .setup .heroswap { flex: none; width: clamp(36px, 9.5cqw, 40px); min-height: clamp(38px, 10.5cqw, 44px); padding: 0; }
+.heroswap svg { width: 58%; height: auto; }
+.solo-panel--heroes > .small { text-align: center; }
+/* Two columns (tablet): the Heroes take a line of their own. Three columns (desktop): Board side, colours and Heroes
+   share the first line; the Altar Card and the automa's setup share the second. */
+@media (min-width: 720px) { .solo-start > .solo-panel--heroes { grid-column: 1 / -1; } }
+@media (min-width: 960px) {
+  .solo-start { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .solo-start > .solo-panel--heroes { grid-column: auto; }
+  .solo-start > .solo-panel--setup { grid-column: span 2; }
+}
+/* The Hero the automa took, beside the step that says to remove its card. */
+.step-thumb { flex: none; width: 76px; border-radius: 5px; border: 1px solid var(--timber); margin: 3px 4px 3px 0; }
+@media (max-width: 640px) { .step-thumb { width: 48px; align-self: flex-start; margin-top: 5px; } }

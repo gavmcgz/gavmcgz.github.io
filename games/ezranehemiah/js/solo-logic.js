@@ -21,7 +21,8 @@
 
   // ---- Game state --------------------------------------------------------
   // altar: the id of the Altar Card side in play (it says where the Prophets stand each Round), if known.
-  function newGame(side, rnd, altar) {
+  // heroes: the Heroes on the bottom row of Scroll Tiles, left to right, if known.
+  function newGame(side, rnd, altar, heroes) {
     rnd = rnd || Math.random;
     var s = D.SIDES[side].start;
     return { side: side, round: 1, turn: 0, phase: 'turn', first: 'opp',
@@ -32,7 +33,7 @@
       bless: { orange: 0, purple: 0, red: 0 }, altar: 0, tent: 0,
       wallPile: shuffle(D.WALL_CARDS.map(function (w) { return w.id; }), rnd), walls: [],
       gates: { fish: null, water: null, valley: null, dung: null },   // null = not known to be built, 'opp', 'you'
-      heroes: [], templeFull: false, log: [] };
+      heroes: [], heroAt: heroes ? heroes.slice() : [null, null, null], templeFull: false, log: [] };
   }
   // Their Workers still in the Main Supply.
   function mainWorkers(g) { return D.WORKERS_TOTAL - g.workers - g.levites - g.gatekeepers - g.scribes.length; }
@@ -457,11 +458,13 @@
     var first = r > 1 && !t[r].some(function (v) { return v === 'you' || v === 'opp'; });
     var hadWhite = t[r][at] === 'w', hero = null;
     if (r === 1) {
-      // The Heroes the automa already holds are not on the board; with two gone there is only one it can be.
-      var left = Object.keys(D.HEROES).filter(function (id) { return g.heroes.indexOf(id) < 0; });
-      hero = left.length === 1 ? left[0] : c.ask({ id: 'hero', help: 'hero', text: 'Which Hero is on the ' + (['left', 'middle', 'right'][at]) + ' tile of the bottom row?',
+      // The Hero tiles never move, so each place is asked about once at most (never, when the order was given at the start).
+      // The Heroes the automa already holds, and those known to be elsewhere, are ruled out; with one left there is nothing to ask.
+      var seen = g.heroAt || (g.heroAt = [null, null, null]);
+      var left = Object.keys(D.HEROES).filter(function (id) { return g.heroes.indexOf(id) < 0 && seen.indexOf(id) < 0; });
+      hero = seen[at] = seen[at] || (left.length === 1 ? left[0] : c.ask({ id: 'hero', help: 'hero', text: 'Which Hero is on the ' + (['left', 'middle', 'right'][at]) + ' tile of the bottom row?',
         note: 'It matters in Round 1 only: Zerubbabel\u2019s 2 Food become 2 Silver for the automa, while Nehemiah\u2019s Stone and Ezra\u2019s Cinders each become 1 Gold.',
-        options: left.map(function (id) { return { v: id, label: D.HEROES[id].name }; }) });
+        options: left.map(function (id) { return { v: id, label: D.HEROES[id].name }; }) }));
     }
     t[r][at] = 'opp';
     var landed = hadWhite ? bumpWhite(t, r, at) : 0;
@@ -480,6 +483,7 @@
     if (hero) {
       g.heroes.push(hero);
       c.say('Remove the ' + D.HEROES[hero].name + ' Hero Card from beside the Main Board: the automa takes it. They gain its rewards now and nothing from it later.', 'hero');
+      c.steps[c.steps.length - 1].hero = hero;      // the screen shows that Hero beside the step
       for (var n = 0; n < g.round; n++) reward(c, D.HEROES[hero].rewards[n], 'Hero Card, Round ' + (n + 1) + ': ');
     }
     if (row.gain) reward(c, row.gain, '');
@@ -629,7 +633,7 @@
 
   // ---- Session: the game, what is in progress, and the undo history ------
   var TITLES = { prepare: 'Prepare for Sabbath', sabbath: 'Sabbath', after: 'After Sabbath', final: 'End game scoring' };
-  function newSession(side, rnd, altar) { return { g: newGame(side, rnd, altar), pending: null, last: null, history: [] }; }
+  function newSession(side, rnd, altar, heroes) { return { g: newGame(side, rnd, altar, heroes), pending: null, last: null, history: [] }; }
 
   // Start an action. kind: 'turn', one of the phase names, or a "your turn" event.
   function start(S, kind, rnd) {

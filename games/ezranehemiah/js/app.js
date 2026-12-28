@@ -474,7 +474,9 @@
   window.addEventListener('resize', function () { layoutBoard(false); });
   // What the Solo Mode section (solo.js) borrows from this file.
   window.EN_APP = { esc: esc, rich: rich, clarHtml: clarHtml, navHtml: navHtml, render: render,
-    altar: function () { return state.altar; } };      // the Altar Card side drawn in Setup, if any
+    altar: function () { return state.altar; },      // the Altar Card side drawn in Setup, if any
+    // The Stone Scroll Tiles (the Heroes) drawn in Setup, left to right, if any.
+    heroes: function () { return state.scrolls ? state.scrolls[D.SCROLL_ROWS.map(function (r) { return r.type; }).indexOf('stone')] : null; } };
   render();
 })();
 
