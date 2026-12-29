@@ -167,6 +167,7 @@
   function numbers(from, to) { var o = []; for (var n = from; n <= to; n++) o.push({ v: n, label: String(n) }); return o; }
 
   // ---- Step 2 of a turn: Trade, or move the Tent --------------------------
+  function FEE_CARD(f) { return 'Gatekeeper fee: put 1 of their Silver on the ' + f.name + ' card'; }
   function trade(c, f) {
     var g = c.g, lo = f.opts[0], hi = f.opts[1];
     // Only a Gate they hold themselves is free, and the helper always knows about those.
@@ -180,10 +181,13 @@
       c.say(owner === 'opp' ? 'They hold the ' + f.name + ', so there is no Gatekeeper fee.'
         : owner === 'you' ? 'Gatekeeper fee: they pay 1 Silver to the human, who holds the ' + f.name + '.'
           : owner === 'neutral' ? 'Gatekeeper fee: pay 1 Silver to the Main Supply (neutral Gate).'
-            : 'Gatekeeper fee: put 1 of their Silver on the ' + f.name + ' card. If the human holds that Gate, the human takes it instead.', 'trade', owner === 'opp' ? 'note' : 'do');
+            : FEE_CARD(f) + ', or pay it to the human if the human holds that Gate.', 'trade', owner === 'opp' ? 'note' : 'do');
+      // If the Scheme Card then asks whether this Gate is built, the answer settles where the fee went (see ACTIONS.gate).
+      if (!owner) c.fee = { gate: f.id, step: c.steps[c.steps.length - 1] };
     }
     g.silver -= pick.cost;
-    c.say((pick === hi ? 'Bottom' : 'Top') + ' Trade: pay ' + pick.cost + ' Silver to the Main Supply for ' + rewardText(pick.gain) + '.', 'trade');
+    // What the Trade gives is said once, by the line that follows.
+    c.say((pick === hi ? 'Bottom' : 'Top') + ' Trade: pay ' + pick.cost + ' Silver to the Main Supply.', 'trade');
     reward(c, pick.gain, '');
   }
 
@@ -327,20 +331,27 @@
       if (g.gates[id]) return false;
       var built = c.ask({ id: 'built', help: 'target', text: 'Is the ' + D.GATES[id].name + ' built?',
         note: id === f.id ? 'It is the Gate on their Focus Card, so they build it first if they can.' : passed, options: yesNo('Yes, by the human', 'No') });
+      // The answer also says where this turn's Gatekeeper fee went, when it was for this Gate.
+      var fee = c.fee && c.fee.gate === id ? c.fee : null;
+      if (fee) fee.step.t = built ? 'Gatekeeper fee: they pay 1 Silver to the human, who holds the ' + D.GATES[id].name + '.' : FEE_CARD(f) + '.';
       if (built) { g.gates[id] = 'you'; return false; }
+      if (fee) fee.onCard = true;
       target = id; return true;
     });
     if (!target) throw new Skip('All Gates built');
     var gate = D.GATES[target];
     var n = c.ask({ id: 'gateRubble', help: 'clear', text: 'How many pieces of rubble are on the ' + gate.name + ' space?', options: numbers(0, 1) });
     if (g.gold + n < D.GATE_COST) throw new Skip('Not enough Gold');
-    var coins = c.ask({ id: 'gateSilver', help: 'gate', text: 'How much Silver is on the ' + gate.name + ' card?', options: numbers(0, 7) });
+    // The questions come before the steps, so the fee they pay this turn is not on the card yet: the helper adds it.
+    var feeHere = c.fee && c.fee.gate === target && c.fee.onCard ? 1 : 0;
+    var coins = c.ask({ id: 'gateSilver', help: 'gate', text: 'How much Silver is on the ' + gate.name + ' card' + (feeHere ? ' right now?' : '?'),
+      note: feeHere ? 'Do not count the 1 Silver the automa pays as a Gatekeeper fee this turn: the helper adds it.' : undefined, options: numbers(0, 7) }) + feeHere;
     var walls = c.ask({ id: 'gateWalls', help: 'connect', text: 'How many built Walls are right next to the ' + gate.name + '?', options: numbers(0, 2) });
     c.say('They build the ' + gate.name + (target === f.id ? ', the Gate on their Focus Card.' : ', the first unbuilt Gate ' + dirWords(f).replace(/ \(.*/, '') + ' from the ' + f.name + (own.corner ? ' (a corner Gate, built since setup).' : own.neutral ? ' (a neutral Gate, built since setup).' : ' (already built).')), 'target', 'note');
     clearSpace(c, n, false);
     g.gold -= D.GATE_COST; g.workers -= 1; g.gatekeepers += 1; g.gates[target] = 'opp';
     c.say('Pay 3 Gold to the Main Supply. Put the ' + gate.name + ' card on its space and place 1 of their Workers on it as a Gatekeeper.', 'gate');
-    if (coins) reward(c, [['silver', coins]], 'Silver from the Gate Card: ');
+    if (coins) reward(c, [['silver', coins]], 'Silver from the Gate Card' + (feeHere ? ', with the fee they just put on it: ' : ': '));
     reward(c, gate.now, 'Gatekeeper reward: ');
     for (var k = 0; k < walls; k++) {
       c.say('Connection to ' + (walls > 1 ? 'Wall ' + (k + 1) + ' of ' + walls : 'the Wall next to it') + ', which gives ' + rewardText(gate.connect) + ':', 'connect', 'note');

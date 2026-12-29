@@ -65,19 +65,22 @@
   // ---- Start screen ------------------------------------------------------
   // The Altar Card side for the next game: the one last picked here, else the one drawn in Setup, else the first.
   function altarId() {
-    var ids = D.ALTAR.map(function (a) { return a.id; }), id = store.altar || A().altar();
+    // A side picked here holds only while Setup still shows the draw it was picked over: a new draw in Setup wins.
+    var ids = D.ALTAR.map(function (a) { return a.id; }), id = (store.altarFor === setupKey() && store.altar) || A().altar();
     return ids.indexOf(id) >= 0 ? id : ids[0];
   }
+  // What Setup has drawn: its Altar Card side and its Hero tiles.
+  function setupKey() { return String(A().altar()) + '|' + String(A().heroes()); }
   function stepAltar(by) {
     var ids = D.ALTAR.map(function (a) { return a.id; });
-    store.altar = ids[(ids.indexOf(altarId()) + by + ids.length) % ids.length];
+    store.altar = ids[(ids.indexOf(altarId()) + by + ids.length) % ids.length]; store.altarFor = setupKey();
   }
   // The Heroes on the bottom row of Scroll Tiles, left to right, for the next game:
   // as last set here, else as drawn in Setup, else in the order of the rulebook.
   function heroOrder() {
     var all = Object.keys(D.HEROES), byTile = {};
     all.forEach(function (id) { byTile[D.HEROES[id].tile] = id; });
-    var o = store.heroes || (A().heroes() || []).map(function (t) { return byTile[t]; });
+    var o = (store.heroesFor === setupKey() && store.heroes) || (A().heroes() || []).map(function (t) { return byTile[t]; });
     return o.length === 3 && all.every(function (id) { return o.indexOf(id) >= 0; }) ? o : all;
   }
   var SWAP = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.500h15M15.500 4.500l4 4-4 4M20 15.500H5M8.500 11.500l-4 4 4 4"/></svg>';
@@ -468,8 +471,8 @@
   // Shown once when a game starts: what to log on the human's turns.
   function showReminder() {
     document.getElementById('dlg-tile-title').textContent = 'Remember the human\u2019s turns';
-    document.getElementById('dlg-tile-body').innerHTML = '<p>After each automa turn the helper shows a <b>Human turn</b> step. Use it to log anything the human does that affects the automa:</p>' +
-      '<ul class="solo-list">' + YOURS.map(function (y) { return '<li><b>' + y[1] + '.</b> ' + y[2] + '</li>'; }).join('') + '</ul>' +
+    document.getElementById('dlg-tile-body').innerHTML = '<p>On each <b>Human turn</b> step, log when the human:</p>' +
+      '<ul class="solo-list"><li>pays the automa Silver</li><li>connects a Wall and a Gate</li><li>fills a Temple Sector</li></ul>' +
       '<div class="q-foot"><button type="button" class="btn btn--yes" data-solo="shofar">Got it</button></div>';
     document.getElementById('dlg-tile').showModal();
   }
@@ -514,7 +517,7 @@
     }
     if (d.soloSwap) {
       var ho = heroOrder().slice(), hi = +d.soloSwap, hold = ho[hi];
-      ho[hi] = ho[hi + 1]; ho[hi + 1] = hold; store.heroes = ho; save(); A().render(); return true;
+      ho[hi] = ho[hi + 1]; ho[hi + 1] = hold; store.heroes = ho; store.heroesFor = setupKey(); save(); A().render(); return true;
     }
     if (d.soloColour) { var wc = d.soloColour.split('-'); setColour(wc[0], wc[1]); save(); A().render(); return true; }
     if (d.soloEvent) { document.getElementById('dlg-tile').close(); L.start(S, d.soloEvent); store.tab = 'play'; done(); return true; }
@@ -522,7 +525,7 @@
       case 'shofar': showShofar(); return true;
       case 'altar-random':
         var all = D.ALTAR.map(function (a) { return a.id; }).filter(function (id) { return id !== altarId(); });
-        store.altar = all[Math.floor(Math.random() * all.length)]; save(); A().render(); return true;
+        store.altar = all[Math.floor(Math.random() * all.length)]; store.altarFor = setupKey(); save(); A().render(); return true;
       case 'altar-prev': case 'altar-next': stepAltar(d.solo === 'altar-next' ? 1 : -1); save(); A().render(); return true;
       // The order is for this game only: the next game starts again from the tiles drawn in Setup.
       case 'new': store.S = L.newSession(store.side, null, altarId(), heroOrder()); store.heroes = null; store.tab = 'play'; store.human = null; done(); window.scrollTo(0, 0); showReminder(); return true;

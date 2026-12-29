@@ -274,7 +274,7 @@
     // 1-2 players: two reminders share a row above the board. 3 players: the one reminder sits beside the buttons.
     var hintN = '<div class="hint cell cell--neutral"><span>Neutral Wall Cards go here.</span></div>';
     var hints = r.players === '1-2' ? '<div class="hints">' + hintN +
-      '<div class="hint cell cell--built"><span>Muster &amp; East Gate cards go here, turned over.</span></div></div>' : '';
+      '<div class="hint cell cell--built"><span>Muster &amp; East Gate cards go here, face down.</span></div></div>' : '';
     var key = '<div class="keys"><div class="key" aria-label="Resource colours">' + ['S', 'W', 'G', 'C'].map(function (k) {
       return '<span>' + cube(k) + D.RESOURCES[k].name + '</span>'; }).join('') + '</div></div>';
     var supply = '<div class="supply"><h3>Main Supply after setup</h3><div class="supply-row">' + ['S', 'W', 'G', 'C'].map(function (k) {
