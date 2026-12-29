@@ -15,6 +15,20 @@
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode: carry on unsaved */ }
   }
+  // A shared link (#s=code) replaces the setup with the one it carries.
+  function takeLink() {
+    var m = /^#s=([\w-]+)/.exec(location.hash), got = m && L.decodeSetup(m[1]);
+    if (!m) return false;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* keep the address as it is */ }
+    if (!got) return false;
+    state.players = got.players; state.rubble = got.rubble; state.scrolls = got.scrolls; state.altar = got.altar;
+    state.stale = false; state.view = 'setup'; state.step = 'rubble'; state.zoomed = false; state.pan = null; state.only = null;
+    save();
+    return true;
+  }
+  function shareUrl() {
+    return location.href.split('#')[0] + '#s=' + L.encodeSetup(state);
+  }
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
   }
@@ -173,8 +187,11 @@
     return '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
       '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6' + (plus ? 'M10.5 7.5v6' : '') + '"/></svg>';
   }
+  var EYE = '<svg class="eye" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>';
+  var SHARE = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.7 7.4-4.4M8.3 13.3l7.4 4.4"/></svg>';
+  function shareBtn() { return '<button type="button" class="btn sharebtn" data-act="share">' + SHARE + 'Share</button>'; }
   function boardHtml(inner, key, plain) {
-    return '<div class="board-wrap' + (plain ? ' is-plain' : '') + '"><div class="board-scroll" id="board-scroll">' +
+    return '<div class="board-wrap' + (plain ? ' is-plain' : '') + '"' + (plain && state.only ? ' data-only="' + state.only + '"' : '') + '><div class="board-scroll" id="board-scroll">' +
       (inner.indexOf('tilestage') > 0 ? inner : '<div class="board stage"><img class="board-bg" src="img/board.webp" alt="">' + inner + '</div>') + '</div>' + (key || '') +
       '<button type="button" class="pan pan--l" data-pan="-1" aria-label="Show the part of the board to the left" hidden>' + CHEVRON + '</button>' +
       '<button type="button" class="pan pan--r" data-pan="1" aria-label="Show the part of the board to the right" hidden>' + CHEVRON + '</button></div>';
@@ -260,27 +277,29 @@
         : '--rl:' + (sp.wall === 'left' ? 1.1 : 88.35) + '%;--rt:' + (22.7 + sp.index * 11.09).toFixed(2) + '%;--rw:10.55%;--rh:10.45%';
       var label = sp.status === 'neutral' ? 'Neutral Wall' : sp.status === 'built' ? sp.gate.replace(' ', '<br>') : (sp.gate || '');
       var short = sp.status === 'neutral' ? 'Neutral' : sp.gate ? sp.gate.split(' ')[0] : '';
-      var cls = 'cell' + (horiz ? ' cell--v' : '') + (sp.status === 'neutral' ? ' cell--neutral' : sp.status === 'built' ? ' cell--built' : sp.gate ? ' cell--gate' : '');
+      var cls = 'cell' + (horiz ? ' cell--v' : '') + (sp.status === 'neutral' ? ' cell--neutral' : sp.status === 'built' ? ' cell--built' : sp.gate ? ' cell--gate' : '') +
+        (sp.gate ? ' gm gm--' + sp.wall : '');   // gm: a Gate, badged on its outer edge
       var said = wall.name + ', space ' + (sp.index + 1) + (sp.gate ? ' (' + sp.gate + ')' : '') + ': ' +
         (sp.cubes.length ? sp.cubes.map(function (k) { return D.RESOURCES[k].name; }).join(', ') : sp.status === 'built' ? 'gate to build' : label);
       cells += '<div class="' + cls + '" style="' + box + ';' + real + '"' + (sp.index === 0 ? ' data-wall="' + sp.wall + '"' : '') + ' role="img" aria-label="' + esc(said) + '">' +
         (sp.cubes.length ? '<div class="cubes' + (sp.cubes.length === 3 ? ' cubes--3' : '') + '">' + sp.cubes.map(cube).join('') + '</div>' : '') +
         (label ? '<span class="cell-label">' + label + '</span><span class="cell-label short">' + short + '</span>' : '') + '</div>';
     });
-    [['Sheep Gate', '0.8%', '1.4%', 1.1, 1.7], ['Horse Gate', '88.6%', '1.4%', 86.9, 1.7], ['Old Gate', '0.8%', '83.2%', 1.1, 78.2], ['Fountain Gate', '88.6%', '83.2%', 86.9, 78.2]].forEach(function (c) {
-      cells += '<div class="cell cell--gate" style="left:' + c[1] + ';top:' + c[2] + ';width:10.6%;height:15.4%;--rl:' + c[3] + '%;--rt:' + c[4] + '%;--rw:12%;--rh:20.1%"><span class="cell-label">' + c[0] + '</span><span class="cell-label short">' + c[0].split(' ')[0] + '</span></div>';
+    [['Sheep Gate', '0.8%', '1.4%', 1.1, 1.7, 'tl'], ['Horse Gate', '88.6%', '1.4%', 86.9, 1.7, 'tr'], ['Old Gate', '0.8%', '83.2%', 1.1, 78.2, 'bl'], ['Fountain Gate', '88.6%', '83.2%', 86.9, 78.2, 'br']].forEach(function (c) {
+      cells += '<div class="cell cell--gate gm gm--' + c[5] + '" style="left:' + c[1] + ';top:' + c[2] + ';width:10.6%;height:15.4%;--rl:' + c[3] + '%;--rt:' + c[4] + '%;--rw:12%;--rh:20.1%"><span class="cell-label">' + c[0] + '</span><span class="cell-label short">' + c[0].split(' ')[0] + '</span></div>';
     });
     // Setup reminders, drawn in the same style as the spaces they are about.
     // 1-2 players: two reminders share a row above the board. 3 players: the one reminder sits beside the buttons.
     var hintN = '<div class="hint cell cell--neutral"><span>Neutral Wall Cards go here.</span></div>';
     var hints = r.players === '1-2' ? '<div class="hints">' + hintN +
       '<div class="hint cell cell--built"><span>Muster &amp; East Gate cards go here, face down.</span></div></div>' : '';
-    var key = '<div class="keys"><div class="key" aria-label="Resource colours">' + ['S', 'W', 'G', 'C'].map(function (k) {
-      return '<span>' + cube(k) + D.RESOURCES[k].name + '</span>'; }).join('') + '</div></div>';
+    // The key doubles as a filter: tap a resource to see only that one, tap it again to see them all.
+    var key = '<div class="keys"><div class="key" role="group" aria-label="Show one resource only">' + '<div class="keygate"><span>Gate spaces</span><i class="gateswatch"></i></div>' + ['S', 'W', 'G', 'C'].map(function (k) {
+      return '<button type="button" class="keybtn" data-only="' + k + '" aria-pressed="' + (state.only === k) + '">' + cube(k) + '<b>' + D.RESOURCES[k].name + '</b>' + EYE + '</button>'; }).join('') + '</div></div>';
     var supply = '<div class="supply"><h3>Main Supply after setup</h3><div class="supply-row">' + ['S', 'W', 'G', 'C'].map(function (k) {
       return '<span>' + cube(k) + '<span class="nm">' + D.RESOURCES[k].name + '</span><b>' + (D.SUPPLY_EACH + r.leftover[k]) + '</b></span>'; }).join('') + '</div></div>';
     return stepHead('Rubble on the walls', '',
-        zoomBtn() + '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>' +
+        zoomBtn() + '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>' + shareBtn() +
         (r.players === '3' ? hintN : ''),
         ' tools--row') + hints +
       // The rubble board always uses the clean view: cubes on the printed spaces, thin outlines, no labels.
@@ -296,7 +315,7 @@
     }).join('') + '</div>';
     return stepHead('Scroll tiles',
         'Place each tile faceup on the matching space of the board. Tap a tile to see what it does.',
-        zoomBtn() + '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>') +
+        zoomBtn() + '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>' + shareBtn()) +
       staleHtml() + boardHtml(stage);
   }
 
@@ -304,7 +323,7 @@
     var side = D.ALTAR.filter(function (a) { return a.id === state.altar; })[0];
     return stepHead('Altar Card',
         'Place this side faceup below the Altar and return the other Altar Card to the box.',
-        '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>') +
+        '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>' + shareBtn()) +
       staleHtml() +
       '<div class="altar">' + altarCardHtml(side, 'The chosen Altar Card side', true) + '</div>';
   }
@@ -403,6 +422,20 @@
       clarHtml(t.notes);
     document.getElementById('dlg-tile').showModal();
   }
+  function showShare() {
+    var url = shareUrl(), box = document.getElementById('dlg-share-url');
+    box.value = url;
+    document.getElementById('dlg-share-copy').textContent = 'Copy link';
+    document.getElementById('dlg-share-send').hidden = !navigator.share;
+    document.getElementById('dlg-share').showModal();
+  }
+  function copyShare() {
+    var box = document.getElementById('dlg-share-url'), b = document.getElementById('dlg-share-copy');
+    var done = function () { b.textContent = 'Copied'; };
+    box.focus(); box.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(box.value).then(done, function () { if (document.execCommand('copy')) done(); });
+    else if (document.execCommand('copy')) done();
+  }
   // ---- Events ------------------------------------------------------------
   // Remember how far down the page each section was scrolled, for when the user comes back to it.
   function leaveSection() {
@@ -426,6 +459,13 @@
     var d = t.dataset;
     if ('close' in d) { t.closest('dialog').close(); return; }
     if (state.view === 'solo' && window.EN_SOLO.click(d)) return;
+    if (d.only) {
+      state.only = state.only === d.only ? null : d.only; save();
+      var bw = t.closest('.board-wrap');
+      if (state.only) bw.setAttribute('data-only', state.only); else bw.removeAttribute('data-only');
+      bw.querySelectorAll('.keybtn').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.only === state.only); });
+      return;
+    }
     if (d.players) { state.players = d.players; save(); render(); return; }
     if (d.packInfo) { showPack(d.packInfo); return; }
     if (d.packTab) { state.refPack = d.packTab; save(); render(); return; }
@@ -447,6 +487,11 @@
       case 'new': drawAll(); state.view = 'setup'; state.step = 'rubble'; state.zoomed = false; state.pan = null; break;
       case 'resume': state.view = 'setup'; break;
       case 'home': leaveSection(); state.view = 'home'; break;
+      case 'share': showShare(); return;
+      case 'share-copy': copyShare(); return;
+      case 'share-send':
+        navigator.share({ title: 'Ezra & Nehemiah setup', url: document.getElementById('dlg-share-url').value }).catch(function () { /* cancelled */ });
+        return;
       case 'flip':
         flipAltar(t.closest('.altarcard'));
         return;
@@ -477,6 +522,8 @@
     altar: function () { return state.altar; },      // the Altar Card side drawn in Setup, if any
     // The Stone Scroll Tiles (the Heroes) drawn in Setup, left to right, if any.
     heroes: function () { return state.scrolls ? state.scrolls[D.SCROLL_ROWS.map(function (r) { return r.type; }).indexOf('stone')] : null; } };
+  window.addEventListener('hashchange', function () { if (takeLink()) { render(); window.scrollTo(0, 0); } });
+  takeLink();
   render();
 })();
 
