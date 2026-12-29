@@ -48,7 +48,7 @@
       '<div class="tools">' + leanHtml() + '</div></div>';
   }
   // The steps to show. A step saved before this choice existed has no mark, so it is always shown.
-  function seen(steps) { return store.lean ? steps.filter(function (s) { return s.b === undefined || (s.b && !/^Move their Tent/.test(s.b)); }) : steps; }
+  function seen(steps) { return store.lean ? steps.filter(function (s) { return s.b === undefined || (s.b && !/^Move (their|the automa\u2019s) Tent/.test(s.b)); }) : steps; }
   function words(s) { return store.lean && typeof s.b === 'string' ? s.b : s.t; }
   var NOTHING = '<p class="lean-none">Nothing to move on the board.</p>';
 
@@ -113,7 +113,7 @@
     var s = D.SIDES[store.side].start, has = !!store.S;
     var card = D.ALTAR.filter(function (a) { return a.id === altarId(); })[0];
     return '<div class="solo-start">' +
-      headHtml('Solo Mode', 'New solo game', 'The helper draws the automa\u2019s cards, works out their action and says what to move.') +
+      headHtml('Solo Mode', 'New solo game', 'The helper draws the automa\u2019s cards, works out the automa\u2019s action and says what to move.') +
       '<div class="solo-panel"><div class="note-head"><b>Solo Board side</b></div>' +
       '<div class="seg" role="group" aria-label="Solo Board side">' + ['A', 'B'].map(function (id) {
         return '<button type="button" data-solo-side="' + id + '" aria-pressed="' + (store.side === id) + '">' + stars(id) + '</button>';
@@ -126,12 +126,12 @@
       '<button type="button" class="btn altarpick-btn" data-solo="altar-next" aria-label="Next Altar Card"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M9 4.5 16.5 12 9 19.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>' +
       '<div class="q-foot"><button type="button" class="btn" data-solo="altar-random">Randomize</button></div></div>' +
       '<div class="solo-panel solo-panel--setup"><div class="note-head"><b>Set up the automa</b>' + helpBtn('setup') + '</div><ul class="solo-list">' +
-      '<li>' + fmt(s.workers + ' Worker' + (s.workers > 1 ? 's' : '') + ', ' + s.silver + ' Silver and ' + s.gold + ' Gold in their Supply.') + '</li>' +
-      '<li>1 Levite: 1 of their Workers from the Main Supply on the bottom space of their column of the Levite Track, near the bottom-left of the Main Board. The human places 1 the same way.</li>' +
-      '<li>2 Gatekeepers: 1 of their Workers from the Main Supply on each of the two corner Gates the human does not take. The helper asks which when the game starts.</li>' +
+      '<li>' + fmt(s.workers + ' Worker' + (s.workers > 1 ? 's' : '') + ', ' + s.silver + ' Silver and ' + s.gold + ' Gold in the automa\u2019s Supply.') + '</li>' +
+      '<li>1 Levite: 1 automa Worker from the Main Supply on the bottom space of the automa\u2019s column of the Levite Track, near the bottom-left of the Main Board. The human places 1 the same way.</li>' +
+      '<li>2 Gatekeepers: 1 automa Worker from the Main Supply on each of the two corner Gates the human does not take. The helper asks which when the game starts.</li>' +
       '<li>VP Marker on 10. Altar Marker on 0, on top of the human\u2019s. Tent on the top-centre space of the Map.</li>' +
-      '<li>Blessing Markers on 0. Their 12 Wall Cards beside the Solo Board.</li>' +
-      '<li>They hold the Shofar and take the first turn.</li></ul></div>' +
+      '<li>Blessing Markers on 0. The automa\u2019s 12 Wall Cards beside the Solo Board.</li>' +
+      '<li>The automa holds the Shofar and takes the first turn.</li></ul></div>' +
       '<div class="solo-actions"><button type="button" class="btn btn--primary btn--big" data-solo="new">Start solo game</button>' +
       (has ? '<button type="button" class="btn btn--big" data-solo="tab-play">Back to the current game</button>' : '') + '</div></div>';
   }
@@ -142,7 +142,7 @@
     var img = function (id) { return '<img src="img/icons/' + id + '.webp" alt="">'; };
     // One line per group: score and progress, their Supply, their placed Workers, their Blessings.
     return [['VP', g.vp, '<span class="dash-vp">VP</span>'], ['Wall Cards built', g.walls.length, img('building')], ['Altar Track space', g.altar, img('altar')],
-      ['Gold', g.gold, img('resources')], ['Silver', g.silver, img('silver')], ['Workers in their Supply', g.workers, img('workers')],
+      ['Gold', g.gold, img('resources')], ['Silver', g.silver, img('silver')], ['Workers in the automa\u2019s Supply', g.workers, img('workers')],
       ['Levites', g.levites, img('levites')], ['Gatekeepers', g.gatekeepers, img('gatekeepers')], ['Scribes', g.scribes.length, img('scribes')],
       ['Orange Blessing', g.bless.orange, img('blessing-orange')], ['Purple Blessing', g.bless.purple, img('blessing-purple')], ['Red Blessing', g.bless.red, img('blessing-red')]];
   }
@@ -324,7 +324,7 @@
     // Several moves of the Altar Marker in one turn are one move on the table.
     if (moves.length > 1) {
       var n = moves[moves.length - 1].altar.to - moves[0].altar.from, to = moves[moves.length - 1].altar.to;
-      var one = { kind: 'do', help: 'altar', t: 'Move their Altar Marker ' + n + ' spaces, to space ' + to + '.', altar: { from: moves[0].altar.from, to: to } };
+      var one = { kind: 'do', help: 'altar', t: 'Move the automa\u2019s Altar Marker ' + n + ' spaces, to space ' + to + '.', altar: { from: moves[0].altar.from, to: to } };
       v = v.filter(function (s) { return !s.altar || s === moves[0]; }).map(function (s) { return s === moves[0] ? one : s; });
     }
     return v.length ? '<div class="lean-steps"><ol class="steps-list">' + v.map(function (s) { return stepLi(s, withHelp); }).join('') + '</ol></div>' : NOTHING;
@@ -400,7 +400,7 @@
       '<button type="button" class="btn btn--cancel" data-solo="undo">Cancel</button></div></div>';
   }
   function whoFirst(g) {
-    return g.first === 'opp' ? 'The automa has the Shofar: they take the first turn each day.' : 'The human has the Shofar: the human takes the first turn each day.';
+    return g.first === 'opp' ? 'The automa has the Shofar: the automa takes the first turn each day.' : 'The human has the Shofar: the human takes the first turn each day.';
   }
   var EVENTS = ['paid', 'connected', 'youFilled'];
   // One human turn follows each automa turn (and opens the day when the human has the Shofar).
@@ -412,7 +412,7 @@
   }
   function humanHtml() {
     return '<div class="solo-panel" id="solo-human"><div class="note-head"><div class="eyebrow">Human turn</div>' + helpBtn('yours') + '</div>' +
-      '<p class="small muted">Take the human\u2019s turn on the table. If any of these happened, tap it so the automa gets what they are owed.</p>' + yoursHtml() + '</div>';
+      '<p class="small muted">Take the human\u2019s turn on the table. If any of these happened, tap it so the automa gets what it is owed.</p>' + yoursHtml() + '</div>';
   }
   function playHtml() {
     var S = store.S, g = S.g, p = S.pending, last = S.last, n = L.next(S), body = '';
@@ -508,7 +508,7 @@
     var gain = row.gain ? L.rewardText(row.gain) : '';
     var act = row.act === 'gain' ? (row.pay ? 'pay ' + row.pay + ' Gold and gain ' : 'gain ') + gain + '.'
       : D.ACT_NAMES[row.act].replace(/^Scribe/, 'Place a Scribe') + (gain ? ', then gain ' + gain : '') + '.';
-    return (need.length ? 'If they have ' + need.join(' and ') + ': ' : 'Otherwise: ') + act.charAt(0).toLowerCase() + act.slice(1);
+    return (need.length ? 'If the automa has ' + need.join(' and ') + ': ' : 'Otherwise: ') + act.charAt(0).toLowerCase() + act.slice(1);
   }
   // The whole card of the turn in progress or just taken: 'focus' or 'scheme', with nothing covered.
   function showCard(kind) {
@@ -522,16 +522,16 @@
       return '<span class="srow srow--' + i + ' is-explain"><b>' + esc(rowWords(row)) + '</b></span>';
     }).join('') + '<button type="button" class="icon-btn helpbtn cardwrap-q" data-solo="explain" aria-pressed="false" aria-label="Explain each row"><span class="q">?</span></button></div>';
     document.getElementById('dlg-tile-body').innerHTML = pic +
-      '<p class="small muted">' + (f ? 'The arrow points ' + esc(L.dirWords(f)) + '.' : 'They take the top-most row they can complete.') + '</p>';
+      '<p class="small muted">' + (f ? 'The arrow points ' + esc(L.dirWords(f)) + '.' : 'The automa takes the top-most row it can complete.') + '</p>';
     document.getElementById('dlg-tile').showModal();
   }
-  var YOURS = [['paid', 'The human paid the automa Silver', 'A Gatekeeper fee at a Gate the automa holds, or for branching off their Scribes.'],
-    ['connected', 'The human connected a Wall and a Gate, and the automa owns one of them', 'Log it only then: the automa gains the connection reward too.'],
-    ['youFilled', 'The human filled a Temple Sector', 'The automa gains Silver for their Levites, and perhaps 2VP.']];
+  var YOURS = [['paid', 'The human paid the automa Silver', 'A Gatekeeper fee at a Gate the automa holds, or for branching off the automa\u2019s Scribes.'],
+    ['connected', 'The human connected a Wall and a Gate, and the automa owns that Wall or that Gate', 'Log it only then: the automa gains the connection reward too.'],
+    ['youFilled', 'The human filled a Temple Sector', 'The automa gains Silver for its Levites, and perhaps 2VP.']];
   // Shown once when a game starts: what to log on the human's turns.
   function showReminder() {
     tileDlg('Remember the human\u2019s turns', '<p>On each <b>Human turn</b> step, log when the human:</p>' +
-      '<ul class="solo-list"><li>pays the automa Silver: a Gatekeeper fee at a Gate the automa holds, or for branching off their Scribes</li>' +
+      '<ul class="solo-list"><li>pays the automa Silver: a Gatekeeper fee at a Gate the automa holds, or for branching off the automa\u2019s Scribes</li>' +
       '<li>connects a Wall and a Gate, but only when the automa owns that Wall or that Gate</li><li>fills a Temple Sector</li></ul>' +
       '<div class="q-foot"><button type="button" class="btn btn--yes" data-solo="shofar">Got it</button></div>');
   }
@@ -579,7 +579,7 @@
   function showShofar() {
     var opp = store.S.g.first === 'opp';
     document.getElementById('dlg-tile-title').textContent = opp ? 'The automa goes first' : 'The human goes first';
-    document.getElementById('dlg-tile-body').innerHTML = '<p>' + (opp ? 'The automa has the <b>Shofar</b>, so they take the first turn of the Round.' : 'The human has the <b>Shofar</b>, so the human takes the first turn of the Round.') + '</p>' +
+    document.getElementById('dlg-tile-body').innerHTML = '<p>' + (opp ? 'The automa has the <b>Shofar</b>, so the automa takes the first turn of the Round.' : 'The human has the <b>Shofar</b>, so the human takes the first turn of the Round.') + '</p>' +
       '<div class="q-foot"><button type="button" class="btn btn--yes" data-close>Got it</button></div>';
   }
 

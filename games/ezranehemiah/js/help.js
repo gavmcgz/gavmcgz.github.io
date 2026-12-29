@@ -11,7 +11,7 @@
       'The game lasts 3 Rounds. Each Round is a week: 6 Work Days, then the Sabbath.',
       'On each Work Day every player takes one turn, clockwise from the player holding the Shofar. On a turn a player:',
       ['plays 1 Character Card from hand to their Player Board', 'takes 1 of the 3 Main Actions', 'draws 1 Character Card, if they can'],
-      'At any point in the turn they may also take 1 Auxiliary Action, use 1 Trader and use 1 Elder.',
+      'At any point in the turn the player may also take 1 Auxiliary Action, use 1 Trader and use 1 Elder.',
       'The game ends after the third Sabbath, with End Game Scoring.'] },
     shofar: { title: 'Shofar', from: 'Main Board Setup; After Sabbath', match: ['Shofar'], text: [
       'The first player marker. Turns run clockwise from the player holding it.',
@@ -69,7 +69,7 @@
       'Clearing the last piece from a Wall space gives the Blessing shown there. Gate spaces give no Blessing.'] },
     wall: { title: 'Walls', icon: 'building', from: 'Building Walls; Discounts When Building', match: ['Wall spaces?', 'Walls?'], text: [
       'A Wall space can be built once its rubble is cleared. The player needs the Grey Banners and Resources printed on the space. Banners spent clearing rubble cannot be reused to build.',
-      'They then place 1 of their Wall Cards on the space and gain its benefit.',
+      'The player then places 1 of their own Wall Cards on the space and gains its benefit.',
       'Discount: 3 Grey Banners or 1 Gold pay for 1 Stone or Wood, as many times as wanted.'] },
     wallcard: { title: 'Wall Cards', icon: 'building', from: 'Player Board Setup; Building Walls; Scoring Walls and Gates', match: ['Wall Cards?'], text: [
       'Each player has the same 12 Wall Cards, shuffled facedown beside their Player Board.',
@@ -97,7 +97,7 @@
       'A player who would gain a Worker but cannot moves their Tent 1 space instead.'] },
     levite: { title: 'Levites', icon: 'levites', from: 'Main Action: Temple and Altar', match: ['Levites?'], text: [
       'Each player starts with 1 Levite and can have up to 6, placed from the bottom of their column on the Levite Track.',
-      'With the Temple and Altar action a player may place 1 Worker from their Supply as a Levite, before or after the action, never during it. They pay the Food shown to the left of the next space and gain the reward shown to its right.',
+      'With the Temple and Altar action a player may place 1 Worker from their Supply as a Levite, before or after the action, never during it. The player pays the Food shown to the left of the next space and gains the reward shown to its right.',
       'During the action each Levite does one thing:',
       ['places 1 Resource in the Temple or on the Altar', 'or gives 1 extra Red Banner'],
       'Levites are never fed.'] },
@@ -123,7 +123,7 @@
       'Tie-break for everything in the game: the player further along the Altar Track is ahead. On the same space, the lower Altar Marker is ahead, so a Marker that arrives goes on top.'] },
     leader: { title: 'Altar Leader', icon: 'altar', from: 'After Sabbath; End Game Scoring', match: ['Altar Leader'], text: [
       'The Altar Leader is the player furthest along the Altar Track. On the same space, it is the player whose Altar Marker is underneath.',
-      'After the Sabbath in Rounds 1 and 2 they gain 1 Worker. At the end of the game they score 3VP.'] },
+      'After the Sabbath in Rounds 1 and 2 the Altar Leader gains 1 Worker. At the end of the game the Altar Leader scores 3VP.'] },
     judgment: { title: 'Altar Card and the Prophets', icon: 'altar', from: 'Main Board Setup; Prophets\u2019 Judgment', match: ['Altar Cards?', 'Prophets\u2019 Judgment', 'Prophets?', 'Zechariah', 'Haggai'], text: [
       'One side of one Altar Card is used each game. Its red flags give the Altar Track spaces where the two Prophets, Zechariah and Haggai, stand in each Round.',
       'When preparing for each Sabbath, every player resolves one space of the card: the row for the current Round, and',
@@ -139,7 +139,7 @@
       'At the end of the game each Scribe scores the VP of its row.'] },
     branch: { title: 'Branching off', icon: 'scribes', from: 'Teaching the Torah; White Workers (1-2 Players)', match: ['[Bb]ranch(?:ing|es|ed)?(?: off)?'], text: [
       'A Scribe opens the 2 tiles above it for every player. Placing on one of those tiles is branching off that Scribe.',
-      'A player pays 1 Silver to the owner of each other player\u2019s Scribe they branch off to reach the tile. Their own Scribes are free. With a choice of two players to branch off, they choose whom to pay.',
+      'A player pays 1 Silver to the owner of each other player\u2019s Scribe they branch off to reach the tile. A player\u2019s own Scribes are free. With a choice of two players to branch off, the player choosing pays whichever one they like.',
       'With 1-2 players, branching off a White Worker costs 1 Silver, paid to the Main Supply.'] },
     scroll: { title: 'Scroll Tiles', icon: 'scribes', from: 'Main Board Setup; Teaching the Torah', match: ['(?:Gold |Wood |Stone )?[Ss]croll [Tt]iles?', 'Scroll rows?'], text: [
       'Setup places 6 Gold tiles on the top row, 9 Wood tiles on the two middle rows and the 3 Stone tiles on the bottom row. The rest go back in the box.',
@@ -158,7 +158,7 @@
       'The card is then tucked under their Player Aid so only its top shows. Its top Banner counts for the rest of the game.'] },
     tent: { title: 'Tent and the Map of the City', icon: 'tent', from: 'Tenting Around the City', match: ['Tents?', 'Map(?: of the City)?'], text: [
       'With Blue Banners a player may move their Tent 1 to 4 spaces clockwise around the Map. The costs are printed above the Map; moving 3 or 4 spaces also costs 1 Cinders, Stone or Wood.',
-      'They gain every reward they cross. Any number of Tents can share a space.',
+      'The player gains every reward the Tent crosses. Any number of Tents can share a space.',
       'The move is one single action: it cannot be split or combined to go further.',
       'Whenever a player would gain a Worker or a Blessing but cannot, they move their Tent 1 space instead.'] },
     blessing: { title: 'Blessings', icon: 'blessings', from: 'Blessings', match: ['(?:Red |Purple |Orange |[Ww]ild |\u201c[Ww]ild\u201d )?Blessings?(?: Markers?)?'], text: [
@@ -175,11 +175,11 @@
       'It costs Silver to turn over and always gives 1 Tent movement. Turned over, the limit is gone, and the player may retrieve 1 Trader or Elder when preparing for each Sabbath, and must assign it as a Farmer or Labourer.',
       'Guards Tiles differ in their limit, starting Resources and cost.'] },
     traders: { title: 'Traders', icon: 'traders', from: 'Traders and Elders; Development Tiles', match: ['Traders?'], text: [
-      'Once per turn a player may place 1 Worker from their Supply as a Trader, on a free Trader space of their Player Board. They gain what is printed beside that space on the Traders Tile: Silver, Food or Resources.',
+      'Once per turn a player may place 1 Worker from their Supply as a Trader, on a free Trader space of their Player Board. The player gains what is printed beside that space on the Traders Tile: Silver, Food or Resources.',
       'There are 4 Trader spaces and each holds one Worker. Traders stay until after the Sabbath, then return to the player\u2019s Supply.',
       'Traders Tile: every front is the same. Turning it over gives 1 Worker from the Main Supply and adds 2 rows: the first always gives 1 Gold, the second differs from tile to tile.'] },
     elders: { title: 'Elders', icon: 'elders', from: 'Traders and Elders; Main Actions', match: ['Elders?'], text: [
-      'Once per turn a player may place 1 Worker from their Supply as an Elder, on a free Elder space of their Player Board. They gain the Banners printed beside that space on the Elders Tile for this turn\u2019s Main Action, and sometimes Cinders, Food or Silver.',
+      'Once per turn a player may place 1 Worker from their Supply as an Elder, on a free Elder space of their Player Board. The player gains the Banners printed beside that space on the Elders Tile for this turn\u2019s Main Action, and sometimes Cinders, Food or Silver.',
       'There are 4 Elder spaces and each holds one Worker. Elders stay until after the Sabbath, then return to the player\u2019s Supply.',
       'Each Elders Tile is different, often favouring one colour of Banner.'] },
     farmers: { title: 'Farmers', icon: 'farmers', from: 'Prepare for Sabbath; Development Tiles', match: ['Farmers?'], text: [
@@ -203,7 +203,7 @@
       'A tucked card scores its condition at this and every later Sabbath, and its top Banner counts for the rest of the game. Its Trade is lost.',
       'Cards in hand are never tucked; they carry over to the next Round.'] },
     endgame: { title: 'End Game Scoring', from: 'End Game Scoring', match: ['End [Gg]ame [Ss]coring', 'Victory Points?', 'Score Track'], text: [
-      'After the third Sabbath, each player first turns what they hold into Silver: Gold 3, Stone, Wood and Food 2, Cinders 1. Then they score:',
+      'After the third Sabbath, each player first turns what they hold into Silver: Gold 3, Stone, Wood and Food 2, Cinders 1. Then each player scores:',
       ['1VP per 5 Silver', '2VP per turned-over Development Tile', '3VP for the Altar Leader', 'the VP printed on their Walls and Gates', 'the row VP of each of their Scribes', 'the scoring conditions of their Scroll Tiles in the top row'],
       'Most VP wins. A tie goes to the player further along the Altar Track.',
       'VP on a silver icon are scored straight away; VP on a gold icon are scored at the end of the game.'] },

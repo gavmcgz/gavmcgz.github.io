@@ -74,7 +74,7 @@
     ['Gatekeeper reward', 'gate'], ['Hero Card', 'hero'], ['Prophets', 'judgment']];
   function helpFor(text) {
     for (var i = 0; i < HELP_BY_SOURCE.length; i++) if (text.indexOf(HELP_BY_SOURCE[i][0]) === 0) return HELP_BY_SOURCE[i][1];
-    return text.indexOf(' in their Supply: ') > 0 ? 'sabbath' : 'convert';
+    return text.indexOf(' in the automa\u2019s Supply: ') > 0 ? 'sabbath' : 'convert';
   }
   function gainVP(c, n, src) {
     c.g.vp += n;
@@ -90,7 +90,7 @@
     if (g.bless[colour] >= D.BLESSING_MAX) { moveTent(c, 1, src + cap(colour) + ' Blessing is already on ' + D.BLESSING_MAX + '. '); return; }
     var before = minBless(g);
     g.bless[colour]++;
-    c.say(src + 'Move their ' + cap(colour) + ' Blessing Marker to ' + g.bless[colour] + '.', help || 'blessing');
+    c.say(src + 'Move the automa\u2019s ' + cap(colour) + ' Blessing Marker to ' + g.bless[colour] + '.', help || 'blessing');
     var after = minBless(g);
     if (after > before) reward(c, D.COLUMN_BONUS[after], 'Full set of Blessings, column ' + after + ': ');
   }
@@ -104,7 +104,7 @@
     var g = c.g, moved = Math.min(n, D.ALTAR_MAX - g.altar), over = n - moved, from = g.altar;
     if (moved) {
       g.altar += moved;
-      c.say(src + 'Move their Altar Marker ' + plural(moved, 'space') + ', to space ' + g.altar + '.', 'altar', 'do', 'Move their Altar Marker ' + plural(moved, 'space') + ', to space ' + g.altar + '.');
+      c.say(src + 'Move the automa\u2019s Altar Marker ' + plural(moved, 'space') + ', to space ' + g.altar + '.', 'altar', 'do', 'Move the automa\u2019s Altar Marker ' + plural(moved, 'space') + ', to space ' + g.altar + '.');
       c.steps[c.steps.length - 1].altar = { from: from, to: g.altar };
       // A reward can itself move the Marker on, so the end of this move is fixed before the rewards are given.
       for (var p = from + 1, to = g.altar; p <= to; p++) if (D.ALTAR_REWARDS[p]) reward(c, D.ALTAR_REWARDS[p], 'Altar space ' + p + ': ');
@@ -113,7 +113,7 @@
   }
   function moveTent(c, n, src) {
     // The Tent only decides what the automa gains, which the helper counts, so it is book-keeping.
-    c.say(src + 'Move their Tent ' + plural(n, 'space') + ' clockwise.', 'tent', 'do');
+    c.say(src + 'Move the automa\u2019s Tent ' + plural(n, 'space') + ' clockwise.', 'tent', 'do');
     for (var k = 0; k < n; k++) {
       c.g.tent = (c.g.tent + 1) % D.TENT.length;
       reward(c, D.TENT[c.g.tent], 'Tent: ');
@@ -172,19 +172,19 @@
   function numbers(from, to) { var o = []; for (var n = from; n <= to; n++) o.push({ v: n, label: String(n) }); return o; }
 
   // ---- Step 2 of a turn: Trade, or move the Tent --------------------------
-  function FEE_CARD(f) { return 'Gatekeeper fee: put 1 of their Silver on the ' + f.name + ' card'; }
+  function FEE_CARD(f) { return 'Gatekeeper fee: put 1 of the automa\u2019s Silver on the ' + f.name + ' card'; }
   function trade(c, f) {
     var g = c.g, lo = f.opts[0], hi = f.opts[1];
     // Only a Gate they hold themselves is free, and the helper always knows about those.
     var fee = f.fee && g.gates[f.id] !== 'opp' ? 1 : 0;
     var pick = g.silver >= hi.cost + fee ? hi : g.silver >= lo.cost + fee ? lo : null;
-    if (!pick) { moveTent(c, 1, 'They cannot afford a Trade (' + g.silver + ' Silver). '); return; }
+    if (!pick) { moveTent(c, 1, 'The automa cannot afford a Trade (' + g.silver + ' Silver). '); return; }
     if (f.fee) {
       // Where the fee goes never changes what they do, so the helper does not ask who holds the Gate.
       var owner = D.GATES[f.id].neutral ? 'neutral' : g.gates[f.id];
       if (fee) g.silver -= 1;
-      c.say(owner === 'opp' ? 'They hold the ' + f.name + ', so there is no Gatekeeper fee.'
-        : owner === 'you' ? 'Gatekeeper fee: they pay 1 Silver to the human, who holds the ' + f.name + '.'
+      c.say(owner === 'opp' ? 'The automa holds the ' + f.name + ', so there is no Gatekeeper fee.'
+        : owner === 'you' ? 'Gatekeeper fee: the automa pays 1 Silver to the human, who holds the ' + f.name + '.'
           : owner === 'neutral' ? 'Gatekeeper fee: pay 1 Silver to the Main Supply (neutral Gate).'
             : FEE_CARD(f) + ', or pay it to the human if the human holds that Gate.', 'trade', owner === 'opp' ? 'note' : 'do', owner !== 'opp' && owner !== 'neutral');
       // If the Scheme Card then asks whether this Gate is built, the answer settles where the fee went (see ACTIONS.gate).
@@ -237,10 +237,10 @@
     var g = c.g;
     if (g.levites < D.LEVITES_MAX) {
       g.gold -= 2; g.workers -= 1; g.levites += 1;
-      c.say('Pay 2 Gold to the Main Supply and place 1 of their Workers as their ' + ['', '', '2nd', '3rd', '4th', '5th', '6th'][g.levites] + ' Levite.', 'temple', 'do',
-        'Place 1 of their Workers as their ' + ['', '', '2nd', '3rd', '4th', '5th', '6th'][g.levites] + ' Levite.');
+      c.say('Pay 2 Gold to the Main Supply and place 1 automa Worker as the automa\u2019s ' + ['', '', '2nd', '3rd', '4th', '5th', '6th'][g.levites] + ' Levite.', 'temple', 'do',
+        'Place 1 automa Worker as the automa\u2019s ' + ['', '', '2nd', '3rd', '4th', '5th', '6th'][g.levites] + ' Levite.');
       reward(c, D.LEVITE_REWARDS[g.levites], 'Levite reward: ');
-    } else c.say('They already have 6 Levites, so no Levite is placed.', 'temple', 'note');
+    } else c.say('The automa already has 6 Levites, so no Levite is placed.', 'temple', 'note');
     // The Temple as last marked. They are asked to check it once, the first time a Levite has Gold to place.
     if (!g.temple) g.temple = freshTemple(g.templeFull);
     var n = g.levites, asked = false, marks = [], last = -1;
@@ -276,12 +276,12 @@
     var colour = isWall ? c.ask({ id: 'blessing', help: 'clear', text: 'Which Blessing is printed on that Wall space?',
       options: [{ v: 'red', label: 'Red', icon: 'blessing-red' }, { v: 'purple', label: 'Purple', icon: 'blessing-purple' }, { v: 'orange', label: 'Orange', icon: 'blessing-orange' }] }) : null;
     c.g.gold += n;
-    c.say('Clear all the rubble from it: they gain ' + n + ' Gold.', 'clear', 'do', 'Clear all the rubble from it.');
+    c.say('Clear all the rubble from it: the automa gains ' + n + ' Gold.', 'clear', 'do', 'Clear all the rubble from it.');
     if (colour) gainBlessing(c, colour, 'Wall space cleared: ');
   }
 
   function targetWords(f, rubble) {
-    return 'Their space: the first ' + (rubble ? 'Wall space with rubble' : 'empty Wall space') + ', ' + dirWords(f).replace(/ \(.*/, '') + ' from the ' + f.name + '.';
+    return 'The automa\u2019s space: the first ' + (rubble ? 'Wall space with rubble' : 'empty Wall space') + ', ' + dirWords(f).replace(/ \(.*/, '') + ' from the ' + f.name + '.';
   }
   ACTIONS.clear = function (c, row, f) {
     // Rubble is never added during the game, so "none left" is remembered for good.
@@ -300,7 +300,7 @@
     // With no rubble anywhere they need the full 3 Gold, so there is nothing to ask if they do not have it.
     if (g.noRubble && g.gold < D.WALL_COST) throw new Skip('Not enough Gold');
     var n = g.noRubble ? (c.ask({ id: 'wallLeft', help: 'target', text: 'Is there a Wall space with nothing built on it?',
-      note: 'No Wall space has rubble any more. They build on the first empty Wall space, going ' + dirWords(f) + ' from the ' + f.name + '.', options: yesNo() }) ? 0 : 'none')
+      note: 'No Wall space has rubble any more. The automa builds on the first empty Wall space, going ' + dirWords(f) + ' from the ' + f.name + '.', options: yesNo() }) ? 0 : 'none')
       : c.ask({ id: 'rubbleBuild', help: 'target',
       text: 'Start at the ' + f.name + ' and go ' + dirWords(f) + ' to the first Wall space with rubble. How many pieces of rubble are on it?',
       note: 'Gate spaces and built spaces do not count.',
@@ -339,16 +339,16 @@
   ACTIONS.gate = function (c, row, f) {
     var g = c.g, target = null, own = D.GATES[f.id];
     // Why the Gate on the Focus Card is not the one being asked about, when it is not.
-    var passed = own.corner ? 'The ' + f.name + ' on their Focus Card is a corner Gate, built since setup, so they look ' + dirWords(f) + '.'
-      : own.neutral ? 'The ' + f.name + ' on their Focus Card is a neutral Gate, built since setup, so they look ' + dirWords(f) + '.'
-        : 'The ' + f.name + ' on their Focus Card is already built, so they look ' + dirWords(f) + '.';
+    var passed = own.corner ? 'The ' + f.name + ' on the automa\u2019s Focus Card is a corner Gate, built since setup, so the automa looks ' + dirWords(f) + '.'
+      : own.neutral ? 'The ' + f.name + ' on the automa\u2019s Focus Card is a neutral Gate, built since setup, so the automa looks ' + dirWords(f) + '.'
+        : 'The ' + f.name + ' on the automa\u2019s Focus Card is already built, so the automa looks ' + dirWords(f) + '.';
     gateOrder(f).some(function (id) {
       if (g.gates[id]) return false;
       var built = c.ask({ id: 'built', help: 'target', text: 'Is the ' + D.GATES[id].name + ' built?',
-        note: id === f.id ? 'It is the Gate on their Focus Card, so they build it first if they can.' : passed, options: yesNo('Yes, by the human', 'No') });
+        note: id === f.id ? 'It is the Gate on the automa\u2019s Focus Card, so the automa builds it first if it can.' : passed, options: yesNo('Yes, by the human', 'No') });
       // The answer also says where this turn's Gatekeeper fee went, when it was for this Gate.
       var fee = c.fee && c.fee.gate === id ? c.fee : null;
-      if (fee) fee.step.t = built ? 'Gatekeeper fee: they pay 1 Silver to the human, who holds the ' + D.GATES[id].name + '.' : FEE_CARD(f) + '.';
+      if (fee) fee.step.t = built ? 'Gatekeeper fee: the automa pays 1 Silver to the human, who holds the ' + D.GATES[id].name + '.' : FEE_CARD(f) + '.';
       if (built) { g.gates[id] = 'you'; return false; }
       if (fee) fee.onCard = true;
       target = id; return true;
@@ -362,14 +362,14 @@
     var coins = c.ask({ id: 'gateSilver', help: 'gate', text: 'How much Silver is on the ' + gate.name + ' card' + (feeHere ? ' right now?' : '?'),
       note: feeHere ? 'Do not count the 1 Silver the automa pays as a Gatekeeper fee this turn: the helper adds it.' : undefined, options: numbers(0, 7) }) + feeHere;
     var walls = c.ask({ id: 'gateWalls', help: 'connect', text: 'How many built Walls are right next to the ' + gate.name + '?', options: numbers(0, 2) });
-    c.say('They build the ' + gate.name + (target === f.id ? ', the Gate on their Focus Card.' : ', the first unbuilt Gate ' + dirWords(f).replace(/ \(.*/, '') + ' from the ' + f.name + (own.corner ? ' (a corner Gate, built since setup).' : own.neutral ? ' (a neutral Gate, built since setup).' : ' (already built).')), 'target', 'note', true);
+    c.say('The automa builds the ' + gate.name + (target === f.id ? ', the Gate on the automa\u2019s Focus Card.' : ', the first unbuilt Gate ' + dirWords(f).replace(/ \(.*/, '') + ' from the ' + f.name + (own.corner ? ' (a corner Gate, built since setup).' : own.neutral ? ' (a neutral Gate, built since setup).' : ' (already built).')), 'target', 'note', true);
     clearSpace(c, n, false);
     g.gold -= D.GATE_COST; g.workers -= 1; g.gatekeepers += 1; g.gates[target] = 'opp';
-    var put = 'ut the ' + gate.name + ' card on its space and place 1 of their Workers on it as a Gatekeeper.';
+    var put = 'ut the ' + gate.name + ' card on its space and place 1 automa Worker on it as a Gatekeeper.';
     c.say('Pay 3 Gold to the Main Supply. P' + put, 'gate', 'do', 'P' + put);
     if (coins) {
       g.silver += coins;
-      c.say('Silver from the Gate Card' + (feeHere ? ', with the fee they just put on it: ' : ': ') + 'Gain ' + coins + ' Silver.', 'gate', 'do', 'Take the ' + coins + ' Silver off the Gate Card.');
+      c.say('Silver from the Gate Card' + (feeHere ? ', with the fee the automa just put on it: ' : ': ') + 'Gain ' + coins + ' Silver.', 'gate', 'do', 'Take the ' + coins + ' Silver off the Gate Card.');
     }
     reward(c, gate.now, 'Gatekeeper reward: ');
     for (var k = 0; k < walls; k++) {
@@ -499,7 +499,7 @@
     t[r][at] = 'opp';
     var landed = hadWhite ? bumpWhite(t, r, at) : 0;
     g.gold -= cost; g.workers -= 1; g.scribes.push(r);
-    c.say('Pay ' + cost + ' Gold to the Main Supply, then place 1 of their Workers as a Scribe on the ringed Scroll Tile.', count > 1 ? 'pick' : 'torah', 'do', 'Place 1 of their Workers as a Scribe on the ringed Scroll Tile.');
+    c.say('Pay ' + cost + ' Gold to the Main Supply, then place 1 automa Worker as a Scribe on the ringed Scroll Tile.', count > 1 ? 'pick' : 'torah', 'do', 'Place 1 automa Worker as a Scribe on the ringed Scroll Tile.');
     c.steps[c.steps.length - 1].grid = { t: clone(t), mark: [r, at] };
     // Where the White Worker they displaced went, so the screen can draw an arrow to it.
     if (landed) c.steps[c.steps.length - 1].grid.move = { from: [r, at], to: [landed, at < t[r].length / 2 ? 0 : t[landed].length - 1] };
@@ -508,7 +508,7 @@
         : 'Return the White Worker from that tile to the box.', 'torah', 'do', true);
     }
     if (whites) { g.silver -= whites; c.say('Pay ' + whites + ' Silver to the Main Supply for branching off ' + plural(whites, 'White Worker') + '.', 'branch'); }
-    if (yours) c.say('They branched off ' + yours + ' of the human\u2019s Scribes: the human gains ' + yours + ' Silver [[from the Main Supply]]. The automa pays nothing.', 'branch', 'you');
+    if (yours) c.say('The automa branched off ' + yours + ' of the human\u2019s Scribes: the human gains ' + yours + ' Silver [[from the Main Supply]]. The automa pays nothing.', 'branch', 'you');
     if (first) {
       var food = D.SCROLL[r].food;
       g.silver += food;
@@ -516,7 +516,7 @@
     }
     if (hero) {
       g.heroes.push(hero);
-      c.say('Remove the ' + D.HEROES[hero].name + ' Hero Card from beside the Main Board: the automa takes it. They gain its rewards now and nothing from it later.', 'hero', 'do',
+      c.say('Remove the ' + D.HEROES[hero].name + ' Hero Card from beside the Main Board: the automa takes it, gains its rewards now and gains nothing from it later.', 'hero', 'do',
         'Remove the ' + D.HEROES[hero].name + ' Hero Card from beside the Main Board: the automa takes it.');
       c.steps[c.steps.length - 1].hero = hero;      // the screen shows that Hero beside the step
       for (var n = 0; n < g.round; n++) reward(c, D.HEROES[hero].rewards[n], 'Hero Card, Round ' + (n + 1) + ': ');
@@ -573,9 +573,9 @@
     // The Prophets stand over the gaps before their numbered spaces: a Marker on that space or beyond is ahead of them.
     if (flags) {
       where = g.altar < flags[0] ? 0 : g.altar >= flags[1] ? 2 : 1;
-      c.say('Zechariah is at ' + flags[0] + ' and Haggai at ' + flags[1] + '. Their Altar Marker is on space ' + g.altar + ': ' +
+      c.say('Zechariah is at ' + flags[0] + ' and Haggai at ' + flags[1] + '. The automa\u2019s Altar Marker is on space ' + g.altar + ': ' +
         ['behind Zechariah', 'between the Prophets', 'ahead of Haggai'][where] + '.', 'judgment', 'note');
-    } else where = c.ask({ id: 'judgment', help: 'judgment', text: 'Their Altar Marker is on space ' + g.altar + '. Where is that?',
+    } else where = c.ask({ id: 'judgment', help: 'judgment', text: 'The automa\u2019s Altar Marker is on space ' + g.altar + '. Where is that?',
       options: [{ v: 0, label: 'Behind Zechariah' }, { v: 1, label: 'Between the Prophets' }, { v: 2, label: 'Ahead of Haggai' }] });
     reward(c, D.SIDES[g.side].judgment[where], 'Prophets\u2019 Judgment: ');
     g.phase = 'sabbath';
@@ -584,11 +584,11 @@
   SCRIPTS.sabbath = function (c) {
     var g = c.g, side = D.SIDES[g.side];
     c.title = 'Round ' + g.round + ', Sabbath';
-    if (g.workers) reward(c, [['silver', g.workers * side.silverPerWorker]], plural(g.workers, 'Worker') + ' in their Supply: ');
-    else c.say('No Workers in their Supply, so no Silver.', 'sabbath', 'note');
+    if (g.workers) reward(c, [['silver', g.workers * side.silverPerWorker]], plural(g.workers, 'Worker') + ' in the automa\u2019s Supply: ');
+    else c.say('No Workers in the automa\u2019s Supply, so no Silver.', 'sabbath', 'note');
     var top = g.scribes.length ? Math.max.apply(null, g.scribes) : 0;
     if (top) gainVP(c, top, 'Highest Scribe is in row ' + top + ': ');
-    else c.say('They have no Scribes, so no VP for Scroll Tiles.', 'sabbath', 'note');
+    else c.say('The automa has no Scribes, so no VP for Scroll Tiles.', 'sabbath', 'note');
     var counts = [['Gatekeeper', g.gatekeepers], ['Scribe', g.scribes.length], ['Levite', g.levites]];
     if (side.allTypes) gainVP(c, g.gatekeepers + g.scribes.length + g.levites, counts.map(function (x) { return plural(x[1], x[0]); }).join(', ') + ': ');
     else {
@@ -598,7 +598,7 @@
     var bless = Math.max(g.bless.orange, g.bless.purple, g.bless.red), golden = Math.floor(g.altar / 3);
     if (bless) gainVP(c, bless, 'Right-most Blessing is on ' + bless + ': ');
     if (golden) gainVP(c, golden, plural(golden, 'golden Altar space') + ' reached: ');
-    c.say('They do not feed their Workers.', 'sabbath', 'note');
+    c.say('The automa does not feed its Workers.', 'sabbath', 'note');
     g.phase = g.round < D.ROUNDS ? 'after' : 'final';
   };
 
@@ -618,11 +618,11 @@
     else c.say('The human is the Altar Leader and gains 1 Worker.', 'after', 'you');
     var next = prophets(g, g.round + 1);
     c.say(next ? 'Move the Prophets for Round ' + (g.round + 1) + ': Zechariah to ' + next[0] + ', Haggai to ' + next[1] + '.'
-      : 'Move the Prophets to their spaces for Round ' + (g.round + 1) + '.', 'after', 'do', true);
+      : 'Move the Prophets to the spaces for Round ' + (g.round + 1) + '.', 'after', 'do', true);
     g.first = g.first === 'opp' ? 'you' : 'opp';
     c.say(g.first === 'you' ? 'The Shofar passes to the human, who takes the first turn of Round ' + (g.round + 1) + '.'
-      : 'The Shofar passes to the automa. They take the first turn of Round ' + (g.round + 1) + '.', 'after', 'do', true);
-    c.say('Their Focus and Scheme Cards are shuffled again.', 'after', 'note');
+      : 'The Shofar passes to the automa, who takes the first turn of Round ' + (g.round + 1) + '.', 'after', 'do', true);
+    c.say('The automa\u2019s Focus and Scheme Cards are shuffled again.', 'after', 'note');
     g.round += 1; g.turn = 0; g.phase = 'turn'; g.focus = g.scheme = null;
   };
 
