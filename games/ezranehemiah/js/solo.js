@@ -216,19 +216,27 @@
     });
     return '<div class="tmpl' + (edit ? '' : ' tmpl--small') + '"><img src="img/solo/temple.webp" alt="The Temple: 3 columns of 5 spaces">' + cells + '</div>';
   }
-  // The Altar Track around a move of the automa's Marker: 2 spaces before where it stands, and at least 2 after.
-  // The space it leaves is ringed, an arrow points on, and a faded Marker shows where it lands.
+  // The Altar Track around a move of the automa's Marker: 1 space before where it stands, and 4 after where it lands.
+  // The Marker glows where it stands, an arrow points on, and a faded Marker shows where it lands.
+  // Everything is in pixels of img/solo/altar-track.webp at its cut size (3600 x 505): space 0 is the first flame,
+  // centred 227px in, and the spaces are 141.67px apart. FLAME is the outline of a space, about its centre.
+  var TRACK = { w: 3600, h: 505, x0: 227, step: 425 / 3, y: 235 };
+  var FLAME = 'M-20-92C-14-60 62-30 62 30C62 62 45 84 22 92L12 90Q3 74-6 90L-18 92C-45 84-62 62-62 30C-62-10-24-40-20-92Z';
   function altarHtml(a) {
-    var n = Math.max(5, a.to - a.from + 3), d = a.to - a.from, fill = D.PLAYER_COLOURS[colourOf('opp')][1];
-    var x0 = 250, x1 = 250 + d * 100, y = 168, top = Math.max(18, 70 - d * 14);
-    return '<div class="atrack" style="aspect-ratio:' + n * 150 + '/505" role="img" aria-label="The Altar Track: the automa\u2019s Marker moves from ' + (a.from ? 'space ' + a.from : 'the start') + ' to space ' + a.to + '">' +
-      '<img src="img/solo/altar-track.webp" alt="" style="width:' + (2300 / n).toFixed(2) + '%;left:' + (-a.from * 100 / n).toFixed(2) + '%">' +
-      '<svg viewBox="0 0 ' + n * 100 + ' 337" aria-hidden="true"><defs><marker id="atip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs>' +
-      '<circle cx="' + x1 + '" cy="' + y + '" r="32" fill="' + fill + '" fill-opacity=".55" stroke="#fff" stroke-width="5" stroke-dasharray="9 7"/>' +
-      '<circle cx="' + x0 + '" cy="' + y + '" r="30" fill="' + fill + '" stroke="#2A2018" stroke-width="4"/>' +
-      '<circle cx="' + x0 + '" cy="' + y + '" r="47" fill="none" stroke="#F2C14E" stroke-width="8"/>' +
-      '<path d="M' + (x0 + 22) + ' ' + (y - 52) + 'Q' + (x0 + x1) / 2 + ' ' + top + ' ' + (x1 - 14) + ' ' + (y - 48) + '" fill="none" stroke="#2A2018" stroke-width="13" stroke-linecap="round"/>' +
-      '<path d="M' + (x0 + 22) + ' ' + (y - 52) + 'Q' + (x0 + x1) / 2 + ' ' + top + ' ' + (x1 - 14) + ' ' + (y - 48) + '" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" marker-end="url(#atip)"/>' +
+    var T = TRACK, d = a.to - a.from, left = T.x0 + (a.from - 1.5) * T.step, w = (d + 6) * T.step, fill = D.PLAYER_COLOURS[colourOf('opp')][1];
+    var x0 = 1.5 * T.step, x1 = x0 + d * T.step, at = function (x) { return ' transform="translate(' + x.toFixed(1) + ' ' + T.y + ') scale(.93)"'; };
+    var arc = 'M' + (x0 + 6).toFixed(1) + ' 122Q' + ((x0 + x1) / 2 - 7).toFixed(1) + ' ' + Math.max(20, 70 - d * 22) + ' ' + (x1 - 30).toFixed(1) + ' 118';
+    return '<div class="atrack" style="aspect-ratio:' + w.toFixed(1) + '/' + T.h + '" role="img" aria-label="The Altar Track: the automa\u2019s Marker moves from space ' + a.from + ' to space ' + a.to + '">' +
+      '<img src="img/solo/altar-track.webp" alt="" style="width:' + (T.w / w * 100).toFixed(2) + '%;left:' + (-left / w * 100).toFixed(2) + '%">' +
+      '<svg viewBox="0 0 ' + w.toFixed(1) + ' ' + T.h + '" aria-hidden="true"><defs>' +
+      '<marker id="atip" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker>' +
+      '<filter id="aglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9"/></filter></defs>' +
+      '<path' + at(x1) + ' d="' + FLAME + '" fill="' + fill + '" fill-opacity=".5" stroke="#fff" stroke-width="7" stroke-dasharray="13 10" stroke-linejoin="round"/>' +
+      '<path' + at(x0) + ' d="' + FLAME + '" fill="none" stroke="#FFD24A" stroke-width="34" stroke-linejoin="round" filter="url(#aglow)"/>' +
+      '<path' + at(x0) + ' d="' + FLAME + '" fill="none" stroke="#FFE27A" stroke-width="16" stroke-linejoin="round"/>' +
+      '<path' + at(x0) + ' d="' + FLAME + '" fill="' + fill + '" stroke="#2A2018" stroke-width="6" stroke-linejoin="round"/>' +
+      '<path d="' + arc + '" fill="none" stroke="#2A2018" stroke-width="19" stroke-linecap="round"/>' +
+      '<path d="' + arc + '" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" marker-end="url(#atip)"/>' +
       '</svg></div>';
   }
   function picOf(s) { return s.grid ? gridHtml(s.grid.t, false, s.grid.mark, s.grid.move) : s.temple ? templeHtml(s.temple.t, false, s.temple.marks) : ''; }
@@ -312,7 +320,13 @@
   }
   var SECTIONS = { trade: 'Trade', scheme: 'Scheme Card' };
   function leanList(steps, withHelp) {
-    var v = seen(steps);
+    var v = seen(steps), moves = v.filter(function (s) { return s.altar; });
+    // Several moves of the Altar Marker in one turn are one move on the table.
+    if (moves.length > 1) {
+      var n = moves[moves.length - 1].altar.to - moves[0].altar.from, to = moves[moves.length - 1].altar.to;
+      var one = { kind: 'do', help: 'altar', t: 'Move their Altar Marker ' + n + ' spaces, to space ' + to + '.', altar: { from: moves[0].altar.from, to: to } };
+      v = v.filter(function (s) { return !s.altar || s === moves[0]; }).map(function (s) { return s === moves[0] ? one : s; });
+    }
     return v.length ? '<div class="lean-steps"><ol class="steps-list">' + v.map(function (s) { return stepLi(s, withHelp); }).join('') + '</ol></div>' : NOTHING;
   }
   function stepsHtml(steps, rows, scheme, withHelp, focus) {
@@ -358,13 +372,15 @@
     return (num ? ' opts--num' : ' opts--text') + (n === 2 && !num ? ' opts--pair' : '') + '" style="--ch:' + longest + ';--n:' + n + ';--h:' + (n <= 4 ? n : Math.ceil(n / 2));
   }
   function questionHtml(q, canBack) {
-    var opts = q.options.map(function (o) {
+    var btn = function (o) {
       // An answer that is a symbol on the board is shown as that symbol.
       var face = o.icon ? '<img src="img/icons/' + o.icon + '.webp" alt="' + esc(o.label) + '">' : o.img ? '<img src="img/' + o.img + '.webp" alt=""><span>' + esc(o.label) + '</span>' : esc(o.label), tip = o.icon ? ' title="' + esc(o.label) + '"' : '';
       return q.multi
         ? '<button type="button" class="opt" data-solo-tick="' + o.v + '" aria-pressed="' + (picked.indexOf(o.v) >= 0) + '"' + tip + '>' + face + '</button>'
         : '<button type="button" class="opt" data-solo-answer="' + esc(JSON.stringify(o.v)) + '"' + tip + '>' + face + '</button>';
-    }).join('');
+    };
+    // zero: the answer 0 goes under its own line of explanation, beside the last answer.
+    var main = q.zero ? q.options.filter(function (o) { return o.v !== 0; }) : q.options, opts = main.map(btn).join('');
     // Where to look, then the question itself on a line of its own.
     var parts = /^(.+[.!]) ([^.!?]+\?)$/.exec(q.text);
     var text = parts ? '<span class="q-lead">' + fmt(parts[1]) + '</span><span class="q-ask">' + fmt(parts[2]) + '</span>' : fmt(q.text);
@@ -372,6 +388,8 @@
     return '<div class="solo-q" id="solo-q"><div class="note-head"><b>' + text + '</b>' + helpBtn(q.help) + '</div>' +
       (q.note ? '<p class="small muted">' + fmt(q.note) + '</p>' : '') +
  (q.grid ? gridHtml(tiles || q.grid, true) : q.temple ? templeHtml(temple || q.temple, true)
+        : q.zero ? '<div class="q-answers"><div class="opts' + optsClass(main) + '">' + opts + '</div></div><p class="small muted q-zero">' + fmt(q.zero) + '</p>' +
+          '<div class="q-answers"><div class="opts' + optsClass([q.options[0]]) + '">' + btn(q.options[0]) + '</div>' + other + '</div>'
         : '<div class="q-answers"><div class="opts' + optsClass(q.options) + '">' + opts + '</div>' + other + '</div>') +
       (q.grid || q.temple ? other : '') +
       '<div class="q-foot">' +

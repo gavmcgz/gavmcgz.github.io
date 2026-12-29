@@ -1117,7 +1117,7 @@ button.gk-gate:not(.is-you) .gk-fig::before { content: ""; width: 20px; height: 
 @media (max-width: 480px) { .lean-l { display: none; } .seg.seg--lean button { padding: 0 10px; font-size: 13.5px; } }
 
 /* ---- The Altar Track around a move of the automa's Marker ------------------ */
-.atrack { position: relative; overflow: hidden; width: 100%; max-width: 420px; margin: 0 auto; border: 1px solid var(--timber); border-radius: 8px; background: #3A3632; }
+.atrack { position: relative; overflow: hidden; width: 100%; max-width: 380px; margin: 0 auto; border: 1px solid var(--timber); border-radius: 8px; background: #3A3632; }
 .atrack img { position: absolute; top: 0; height: 100%; max-width: none; display: block; }
 .atrack svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .steps-list > .step.step--altar { padding: 2px 0 12px; }
@@ -1147,3 +1147,11 @@ button.tt:not(:disabled):hover { background: #F6E9C8; }
 .stephead .txt p.small { font-size: 13px; }
 .gk-gate b { font-size: 13px; }
 @media (max-width: 480px) { .setup .eyebrow { font-size: 12.5px; } }
+
+/* ---- A question whose answer 0 sits apart, under its own line -------------- */
+.solo-q .q-zero { margin: 14px 0 8px; text-align: center; }
+
+/* ---- Question pop-ups: the notes and every button share the body size (15px), under the 17px question */
+.solo-q p.small { font-size: 15px; line-height: 1.45; }
+.solo-q .opt, .solo-q .opt-other, .solo-q .q-foot .btn, .solo-q .btn { font-size: 15px; }
+.solo-q .opts.opts--cards .opt { font-size: 13px; }

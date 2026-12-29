@@ -303,8 +303,10 @@
       note: 'No Wall space has rubble any more. They build on the first empty Wall space, going ' + dirWords(f) + ' from the ' + f.name + '.', options: yesNo() }) ? 0 : 'none')
       : c.ask({ id: 'rubbleBuild', help: 'target',
       text: 'Start at the ' + f.name + ' and go ' + dirWords(f) + ' to the first Wall space with rubble. How many pieces of rubble are on it?',
-      note: 'Gate spaces and built spaces do not count. If no Wall space has rubble, use the first empty Wall space instead and answer 0.',
-      options: numbers(0, 3), other: { v: 'none', label: 'No Wall space is left to build on' } });
+      note: 'Gate spaces and built spaces do not count.',
+      // zero: the answer 0 is shown apart, under this line, beside the last answer.
+      zero: 'If no Wall space has rubble, use the first empty Wall space instead and answer 0.',
+      options: numbers(0, 3), other: { v: 'none', label: 'No unbuilt Wall spaces' } });
     if (n === 'none') { g.noWallSpace = g.noRubble = true; throw new Skip('No Wall space left'); }
     if (n === 0) g.noRubble = true;
     if (g.gold + n < D.WALL_COST) throw new Skip('Not enough Gold');

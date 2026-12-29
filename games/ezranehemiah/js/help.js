@@ -260,7 +260,7 @@
       { s: 'help/temple-mount-3', size: 'c', cap: '3 players', m: [[84, 62, 16, 14, 'The player count this side is for']] }],
     sector: [{ s: 'help/temple', size: 'q', m: [[23, 20, 53, 52, 'The three Sectors are the three shades of stone'], [16, 72, 70, 25, 'The effects of a filled Sector, resolved left to right']] }],
     altar: [{ s: 'help/altar', size: 'c', m: [[7, 8, 52, 14, 'Wood: 3 Red Banners, move 2 spaces'], [7, 23, 44, 14, 'Cinders: 1 Red Banner, move 1 space']] }],
-    altartrack: [{ s: 'help/altar-track', size: 'w', m: [[2, 27, 96, 15, 'Spaces 1 to 18. Markers start on 0, to the left.'], [16, 42, 7, 27, 'A golden space'], [2, 70, 96, 20, 'The reward for moving onto or past each space'], [82, 6, 16, 22, 'Past the end: 1 Silver for each space instead']] }],
+    altartrack: [{ s: 'help/altar-track', size: 'w', m: [[2, 27, 96, 15, 'Markers start on the first space, 0. The numbers 1 to 18 sit to the right of their spaces.'], [16, 42, 7, 27, 'A golden space'], [2, 70, 96, 20, 'The reward for moving onto or past each space'], [82, 6, 16, 22, 'Past the end: 1 Silver for each space instead']] }],
     leader: [{ s: 'help/sabbath', size: 'w', m: [[82, 5, 18, 92, 'Altar Leader: 1 Worker after Rounds 1 and 2, 3VP after Round 3']] }],
     judgment: [{ s: 'altar/a1', size: 'q', m: [[27, 1, 12, 96, 'Zechariah\u2019s space in Rounds 1, 2 and 3'], [62, 1, 12, 96, 'Haggai\u2019s space in Rounds 1, 2 and 3'], [1, 3, 25, 26, 'Round 1, behind Zechariah'], [40, 3, 21, 26, 'Round 1, between the Prophets'], [75, 3, 24, 26, 'Round 1, ahead of Haggai']] },
       { g: (EN.ALTAR || []).filter(function (a) { return !a.pack && a.id !== 'a1'; }).map(function (a) { return 'altar/' + a.id; }), gs: 'wide', cap: 'The other Altar Card sides' }],
