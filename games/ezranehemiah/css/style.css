@@ -1115,3 +1115,35 @@ button.gk-gate:not(.is-you) .gk-fig::before { content: ""; width: 20px; height: 
 .lean-steps .step--grid .tmpl { max-width: 290px; margin: 0 auto; }
 .solo-result .lean-none { margin: 6px 0 2px; }
 @media (max-width: 480px) { .lean-l { display: none; } .seg.seg--lean button { padding: 0 10px; font-size: 13.5px; } }
+
+/* ---- The Altar Track around a move of the automa's Marker ------------------ */
+.atrack { position: relative; overflow: hidden; width: 100%; max-width: 420px; margin: 0 auto; border: 1px solid var(--timber); border-radius: 8px; background: #3A3632; }
+.atrack img { position: absolute; top: 0; height: 100%; max-width: none; display: block; }
+.atrack svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.steps-list > .step.step--altar { padding: 2px 0 12px; }
+
+/* ---- Scroll Tile diagram: every space is a solid tile, empty ones included -- */
+.tt { border: 1.5px solid #A8834F; background: linear-gradient(#EAD7AB, #DCC592); box-shadow: inset 0 0 0 2px rgba(255, 250, 235, .55), 0 1px 2px rgba(60, 40, 20, .25); }
+.tt--you, .tt--opp, .tt--w { background: #FFFDF6; border: 2px solid #4A2E14; box-shadow: 0 1px 3px rgba(60, 40, 20, .4); }
+.tgrid-row--4 .tt { border-top: 4px solid #D9A520; }
+.tgrid-row--3 .tt, .tgrid-row--2 .tt { border-top: 4px solid #8A5A2B; }
+.tgrid-row--1 .tt { border-top: 4px solid #8C8C8C; }
+button.tt:not(:disabled):hover { background: #F6E9C8; }
+
+/* ---- Text sizes: one scale, so a title is never smaller than the text under it.
+   Body 15-16px. Screen title 24. Pop-up title 19. Panel title 17. Section label 15 (capitals).
+   Turn label 14 (capitals). Secondary notes 13. ----------------------------------------- */
+.dlg-head h2 { font-size: 19px; }
+.solo-panel .note-head b, .solo-q .note-head b { font-size: 17px; }
+.note .note-head b { font-size: 16px; }
+.home .group > h2, .solo-result .turn-sec h3, .solo-log .solo-panel h3, .dash-head { font-size: 15px; }
+.solo-log .solo-panel h3 { margin: 10px 0 4px; font-family: var(--title); font-weight: 700; color: var(--timber); letter-spacing: .12em; text-transform: uppercase; }
+.supply h3, .clar h3 { font-size: 14px; }
+.eyebrow, .setup .eyebrow { font-size: 13px; }
+.solo-result > .eyebrow, .solo-log .solo-panel > .eyebrow { font-size: 14px; }
+.solo-list { font-size: 15px; }
+.steps-list > .step--note .t { font-size: 14.5px; }
+.yours-btn b { font-size: 16px; }
+.stephead .txt p.small { font-size: 13px; }
+.gk-gate b { font-size: 13px; }
+@media (max-width: 480px) { .setup .eyebrow { font-size: 12.5px; } }

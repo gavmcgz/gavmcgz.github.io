@@ -48,7 +48,7 @@
       '<div class="tools">' + leanHtml() + '</div></div>';
   }
   // The steps to show. A step saved before this choice existed has no mark, so it is always shown.
-  function seen(steps) { return store.lean ? steps.filter(function (s) { return s.b === undefined || s.b; }) : steps; }
+  function seen(steps) { return store.lean ? steps.filter(function (s) { return s.b === undefined || (s.b && !/^Move their Tent/.test(s.b)); }) : steps; }
   function words(s) { return store.lean && typeof s.b === 'string' ? s.b : s.t; }
   var NOTHING = '<p class="lean-none">Nothing to move on the board.</p>';
 
@@ -194,7 +194,7 @@
         ';--turn:' + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1) + 'deg" aria-hidden="true"><i></i></span>';
     }
     return '<div class="tgrid' + (edit ? '' : ' tgrid--small') + '">' + [4, 3, 2, 1].map(function (r) {
-      return '<div class="tgrid-row">' + t[r].map(function (v, i) {
+      return '<div class="tgrid-row tgrid-row--' + r + '">' + t[r].map(function (v, i) {
         var cls = 'tt' + (v ? ' tt--' + v : '') + (mark && mark[0] === r && mark[1] === i ? ' is-new' : '');
         return edit ? '<button type="button" class="' + cls + '" data-solo-tile="' + r + '-' + i + '"' + (v === 'opp' ? ' disabled' : '') +
           ' aria-label="Row ' + r + ', tile ' + (i + 1) + ': ' + TILE[v] + '">' + (v ? worker(v) : '') + '</button>'
@@ -216,10 +216,25 @@
     });
     return '<div class="tmpl' + (edit ? '' : ' tmpl--small') + '"><img src="img/solo/temple.webp" alt="The Temple: 3 columns of 5 spaces">' + cells + '</div>';
   }
+  // The Altar Track around a move of the automa's Marker: 2 spaces before where it stands, and at least 2 after.
+  // The space it leaves is ringed, an arrow points on, and a faded Marker shows where it lands.
+  function altarHtml(a) {
+    var n = Math.max(5, a.to - a.from + 3), d = a.to - a.from, fill = D.PLAYER_COLOURS[colourOf('opp')][1];
+    var x0 = 250, x1 = 250 + d * 100, y = 168, top = Math.max(18, 70 - d * 14);
+    return '<div class="atrack" style="aspect-ratio:' + n * 150 + '/505" role="img" aria-label="The Altar Track: the automa\u2019s Marker moves from ' + (a.from ? 'space ' + a.from : 'the start') + ' to space ' + a.to + '">' +
+      '<img src="img/solo/altar-track.webp" alt="" style="width:' + (2300 / n).toFixed(2) + '%;left:' + (-a.from * 100 / n).toFixed(2) + '%">' +
+      '<svg viewBox="0 0 ' + n * 100 + ' 337" aria-hidden="true"><defs><marker id="atip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs>' +
+      '<circle cx="' + x1 + '" cy="' + y + '" r="32" fill="' + fill + '" fill-opacity=".55" stroke="#fff" stroke-width="5" stroke-dasharray="9 7"/>' +
+      '<circle cx="' + x0 + '" cy="' + y + '" r="30" fill="' + fill + '" stroke="#2A2018" stroke-width="4"/>' +
+      '<circle cx="' + x0 + '" cy="' + y + '" r="47" fill="none" stroke="#F2C14E" stroke-width="8"/>' +
+      '<path d="M' + (x0 + 22) + ' ' + (y - 52) + 'Q' + (x0 + x1) / 2 + ' ' + top + ' ' + (x1 - 14) + ' ' + (y - 48) + '" fill="none" stroke="#2A2018" stroke-width="13" stroke-linecap="round"/>' +
+      '<path d="M' + (x0 + 22) + ' ' + (y - 52) + 'Q' + (x0 + x1) / 2 + ' ' + top + ' ' + (x1 - 14) + ' ' + (y - 48) + '" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" marker-end="url(#atip)"/>' +
+      '</svg></div>';
+  }
   function picOf(s) { return s.grid ? gridHtml(s.grid.t, false, s.grid.mark, s.grid.move) : s.temple ? templeHtml(s.temple.t, false, s.temple.marks) : ''; }
   // noPic: the step's picture is drawn elsewhere (beside the steps that follow it).
   function stepLi(s, withHelp, noPic) {
-    return '<li class="step step--' + s.kind + '">' + (s.hero ? '<img class="step-thumb" src="img/tiles/' + D.HEROES[s.hero].tile + '.webp" alt="">' : '') + '<span class="t">' + fmt(words(s)) + '</span>' + (withHelp ? helpBtn(s.help) : '') + '</li>' + (noPic ? '' :
+    return '<li class="step step--' + s.kind + '">' + (s.hero ? '<img class="step-thumb" src="img/tiles/' + D.HEROES[s.hero].tile + '.webp" alt="">' : '') + '<span class="t">' + fmt(words(s)) + '</span>' + (withHelp ? helpBtn(s.help) : '') + '</li>' + (s.altar ? '<li class="step step--grid step--altar">' + altarHtml(s.altar) + '</li>' : '') + (noPic ? '' :
       (s.grid ? '<li class="step step--grid">' + gridHtml(s.grid.t, false, s.grid.mark, s.grid.move) + '</li>' : '') +
       (s.temple ? '<li class="step step--grid">' + templeHtml(s.temple.t, false, s.temple.marks) + '</li>' : ''));
   }

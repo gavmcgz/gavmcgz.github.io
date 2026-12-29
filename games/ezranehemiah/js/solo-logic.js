@@ -105,13 +105,15 @@
     if (moved) {
       g.altar += moved;
       c.say(src + 'Move their Altar Marker ' + plural(moved, 'space') + ', to space ' + g.altar + '.', 'altar', 'do', 'Move their Altar Marker ' + plural(moved, 'space') + ', to space ' + g.altar + '.');
+      c.steps[c.steps.length - 1].altar = { from: from, to: g.altar };
       // A reward can itself move the Marker on, so the end of this move is fixed before the rewards are given.
       for (var p = from + 1, to = g.altar; p <= to; p++) if (D.ALTAR_REWARDS[p]) reward(c, D.ALTAR_REWARDS[p], 'Altar space ' + p + ': ');
     }
     if (over) { g.silver += over; c.say(src + 'End of the Altar Track. Gain ' + over + ' Silver instead.', 'altar'); }
   }
   function moveTent(c, n, src) {
-    c.say(src + 'Move their Tent ' + plural(n, 'space') + ' clockwise.', 'tent', 'do', 'Move their Tent ' + plural(n, 'space') + ' clockwise.');
+    // The Tent only decides what the automa gains, which the helper counts, so it is book-keeping.
+    c.say(src + 'Move their Tent ' + plural(n, 'space') + ' clockwise.', 'tent', 'do');
     for (var k = 0; k < n; k++) {
       c.g.tent = (c.g.tent + 1) % D.TENT.length;
       reward(c, D.TENT[c.g.tent], 'Tent: ');

@@ -286,8 +286,9 @@
     lean: { title: 'Every step, or only what to move', page: 'How this helper works', rule: [
       'The helper counts everything the automa owns: their Silver, Gold and Workers, their VP and their three Blessing Markers. Those numbers are in the panel headed The Automa, which also shows what the last action added and took away.',
       'So the automa\u2019s Supply, VP Marker and Blessing Markers do not have to be kept up to date on the table. \u201cOnly what to move\u201d hides every step that only changes those numbers, along with the cards and the Trade and Scheme Card headings.',
-      'What stays is everything the human still has to move, because it changes the Main Board or the human\u2019s own Supply: Workers placed as Levites, Scribes and Gatekeepers, Gold placed in the Temple, rubble cleared, Walls and Gates built, Silver put on or taken off a Gate Card, White Workers, Hero Cards, the Tent, the Altar Marker, the Prophets and the Shofar, and anything the human gains or pays.',
-      'The Tent and the Altar Marker stay because the helper asks about the Altar Track: when two Markers share a space, only the table shows which is underneath.',
+      'What stays is everything the human still has to move, because it changes the Main Board or the human\u2019s own Supply: Workers placed as Levites, Scribes and Gatekeepers, Gold placed in the Temple, rubble cleared, Walls and Gates built, Silver put on or taken off a Gate Card, White Workers, Hero Cards, the Altar Marker, the Prophets and the Shofar, and anything the human gains or pays.',
+      'The Altar Marker stays because the Altar Track settles ties and the helper asks about it: when two Markers share a space, only the table shows which is underneath.',
+      'The Tent is hidden. It only decides what the automa gains, and the helper counts those gains.',
       'With \u201cOnly what to move\u201d, take pieces the automa places from the box or the Main Supply as needed.',
       '\u201cEvery automa step\u201d shows the cards and every payment and gain as well, for moving all of the automa\u2019s pieces by hand or checking the helper\u2019s count.'] },
     yours: { title: 'Things on the human\u2019s turn', page: P(31), rule: [

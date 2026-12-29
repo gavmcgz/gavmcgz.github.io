@@ -231,7 +231,7 @@
     traders: { s: 'help/dev-traders-both', cap: 'A Traders Tile, front and turned over', size: 'q', m: [[1, 1, 13, 15, 'Cost to turn it over'], [15, 1, 13, 15, 'Reward for turning it over: 1 Worker'], [3, 21, 22, 36, 'What each Trader gives'], [70, 2, 12, 15, '2VP at the end of the game'], [53, 59, 28, 36, 'Turned over: 2 more rows. The first is always 1 Gold.']] },
     elders: { s: 'help/dev-elders-both', cap: 'An Elders Tile, front and turned over', size: 'q', m: [[1, 1, 13, 15, 'Cost to turn it over'], [15, 1, 14, 15, 'Reward for turning it over'], [5, 21, 18, 54, 'The Banners each Elder gives'], [71, 2, 12, 15, '2VP at the end of the game'], [56, 21, 30, 74, 'Turned over: more Banners, with extras']] }
   };
-  var SCROLLS_ROWS = [[2, 2, 7, 22, 'Cost of the row: Blue Banners plus Gold or Silver'], [92, 2, 7, 20, 'VP for each Scribe in the row'], [21, 74, 57, 24, 'The bottom row: the only one open at the start']];
+  var SCROLLS_ROWS = [[1.5, 4, 7, 24, 'Cost of the row: Blue Banners plus Gold or Silver'], [91, 4, 7.5, 24, 'VP for each Scribe in the row'], [22, 72, 55, 24, 'The bottom row: the only one open at the start']];
   var PICS = {
     shofar: [{ s: 'help/shofar', size: 't' }],
     character: [card([[3, 1, 19, 36, 'Its 3 Banners'], [26, 2, 42, 15, 'Scoring condition, used at each Sabbath once tucked'], [2, 71, 42, 10, 'The Gate named on the card'], [2, 82, 96, 16, 'Its Trade']]),
@@ -264,11 +264,11 @@
     leader: [{ s: 'help/sabbath', size: 'w', m: [[82, 5, 18, 92, 'Altar Leader: 1 Worker after Rounds 1 and 2, 3VP after Round 3']] }],
     judgment: [{ s: 'altar/a1', size: 'q', m: [[27, 1, 12, 96, 'Zechariah\u2019s space in Rounds 1, 2 and 3'], [62, 1, 12, 96, 'Haggai\u2019s space in Rounds 1, 2 and 3'], [1, 3, 25, 26, 'Round 1, behind Zechariah'], [40, 3, 21, 26, 'Round 1, between the Prophets'], [75, 3, 24, 26, 'Round 1, ahead of Haggai']] },
       { g: (EN.ALTAR || []).filter(function (a) { return !a.pack && a.id !== 'a1'; }).map(function (a) { return 'altar/' + a.id; }), gs: 'wide', cap: 'The other Altar Card sides' }],
-    torah: [{ s: 'help/scrolls', size: 'w', m: SCROLLS_ROWS }],
-    branch: [{ s: 'help/scrolls', size: 'w', m: [[21, 74, 57, 24, 'Bottom row: no branching needed'], [15, 26, 77, 46, 'A tile up here is reached through a Scribe on one of the 2 tiles below it'], [2, 2, 7, 22, 'The cost of the row is paid as well']] }],
-    scroll: [{ s: 'help/scrolls', size: 'w', m: [[10, 2, 82, 22, 'Top row: 6 Gold Scroll Tiles'], [15, 26, 77, 46, 'Two middle rows: 9 Wood Scroll Tiles'], [28, 74, 50, 24, 'Bottom row: the 3 Stone Scroll Tiles']] },
+    torah: [{ s: 'help/scrolls-tiles-faded', size: 'w', m: SCROLLS_ROWS }],
+    branch: [{ s: 'help/scrolls-tiles-faded', size: 'w', m: [[22, 72, 55, 24, 'Bottom row: no branching needed'], [15, 27, 69, 45, 'A tile up here is reached through a Scribe on one of the 2 tiles below it'], [1.5, 4, 7, 24, 'The cost of the row is paid as well']] }],
+    scroll: [{ s: 'help/scrolls-tiles', size: 'w', cap: 'The board with its Scroll Tiles in place', m: [[8.5, 4.5, 82, 23, 'Top row: 6 Gold Scroll Tiles'], [15, 27, 69, 45, 'Two middle rows: 9 Wood Scroll Tiles'], [29, 72, 41, 23, 'Bottom row: the 3 Stone Scroll Tiles']] },
       { g: oneOf('gold').concat(oneOf('wood'), oneOf('stone')), gs: 'wide', cap: 'A Gold, a Wood and a Stone Scroll Tile' }],
-    rowbonus: [{ s: 'help/scrolls', size: 'w', m: [[92, 2, 7, 70, 'Row VP. The Row Bonus Food is stacked beside the top three rows.']] }],
+    rowbonus: [{ s: 'help/scrolls-tiles-faded', size: 'w', m: [[77, 4, 22, 69, 'Row VP. The Row Bonus Food is stacked beside the top three rows.']] }],
     hero: [{ s: 'help/heroes', size: 'w', m: [[0, 1, 9, 15, 'Top Banner: counts once the card is tucked'], [0, 80, 33, 19, 'Rewards: left in Round 1, left and centre in Round 2, all three in Round 3']] }],
     tent: [{ s: 'help/map', size: 'q', m: [[69, 25, 12, 13, 'A reward, gained when the Tent crosses it'], [37, 43, 30, 14, 'Cannot gain a Worker or a Blessing? Move the Tent 1 space instead']] },
       { s: 'help/map-costs', size: 'c', m: [[31, 9, 22, 86, 'Blue Banners needed'], [59, 12, 22, 84, 'Spaces moved'], [13, 55, 18, 40, 'Plus 1 Cinders, Stone or Wood']] }],
