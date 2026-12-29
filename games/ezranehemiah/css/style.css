@@ -1052,3 +1052,66 @@ button.tc:hover { background: rgba(255, 251, 239, .55); }
 .help-pic--q .pic-wrap { flex: 1 1 240px; max-width: 330px; }
 .help-pic--q img { width: 100%; border: 1px solid var(--timber); }
 .help-pic--q figcaption { flex: 1 1 170px; max-width: 330px; text-align: left; }
+
+/* ---- Solo Helper: all steps or board steps only -------------------------- */
+.stephead--solo { align-items: center; }
+.stephead--solo .txt { flex: 1 1 240px; }
+.lean { display: flex; align-items: center; gap: 8px; position: relative; padding-right: 30px; }
+.lean-l { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.seg.seg--lean { gap: 0; justify-content: flex-start; }
+.seg.seg--lean button { min-width: 0; min-height: 38px; padding: 0 13px; font-size: 14px; white-space: nowrap; border-radius: 0; }
+.seg.seg--lean button:first-child { border-radius: 8px 0 0 8px; }
+.seg.seg--lean button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+.lean > .helpbtn { position: absolute; top: -10px; right: -6px; width: 34px; height: 34px; }
+.lean-none { margin: 4px 0; color: var(--muted); font-size: 14px; }
+@media (max-width: 640px) {
+  .stephead--solo .tools { flex: 1 1 100%; justify-content: center; }
+  .seg.seg--lean button { padding: 0 11px; font-size: 13.5px; }
+}
+
+/* ---- Start of a solo game: the Gatekeepers on the corner Gates ------------ */
+.gk { position: relative; width: min(100%, 300px); aspect-ratio: 1.5; margin: 12px auto 4px; }
+.gk-wall { position: absolute; inset: 15% 12%; border: 9px solid #B9A583; border-radius: 4px; background: #F1E6CD; box-shadow: inset 0 0 0 1px #8C7650; }
+.gk-mid { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--title); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.gk-gate { position: absolute; width: 31%; height: 40%; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 8px;
+  border: 1.5px solid var(--timber); background: #FFFBEF; color: var(--ink); font: inherit; box-shadow: 0 2px 0 rgba(110, 69, 38, .28); }
+button.gk-gate { cursor: pointer; }
+.gk-gate--tl { left: 0; top: 0; } .gk-gate--tr { right: 0; top: 0; } .gk-gate--bl { left: 0; bottom: 0; } .gk-gate--br { right: 0; bottom: 0; }
+.gk-gate b { font-size: 12px; line-height: 1.1; text-align: center; }
+.gk-fig { height: 30px; display: flex; align-items: center; justify-content: center; }
+.gk-fig .wk { height: 30px; width: auto; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .3)); }
+button.gk-gate:not(.is-you) .gk-fig::before { content: ""; width: 20px; height: 26px; border: 1.5px dashed var(--line-strong); border-radius: 9px 9px 4px 4px; }
+.gk-gate.is-you { outline: 3px solid var(--leaf); outline-offset: 1px; }
+.q-foot--stack { flex-direction: column; align-items: center; }
+.q-foot--stack .btn { width: 240px; max-width: 100%; }
+#dlg-tile-body > .q-foot { margin-top: 14px; }
+
+/* ---- The Wall Card the human drew: one button per card still in the pile -- */
+.opts.opts--cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; width: 100%; }
+@media (min-width: 700px) { .opts.opts--cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } }
+.opts.opts--cards .opt { width: auto; min-width: 0; padding: 5px 5px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; line-height: 1.2; }
+.opts--cards .opt img { display: block; width: 100%; height: auto; border-radius: 5px; border: 1px solid var(--line-strong); }
+
+/* ---- Scroll Tiles in a turn: a little smaller on wide screens; a bigger key - */
+@media (min-width: 900px) {
+  .turn-pic--wide .tgrid, .turn-pic--wide .tarrow { --tmax: 84px; }
+  .turn-pic--wide .turn-pic-img { max-width: 540px; }
+}
+.tkey { gap: 8px 24px; margin-top: 12px; font-size: 17px; }
+.tkey span { gap: 8px; }
+.tkey .wk { width: 22px; }
+
+/* ---- Help topics: every card of a kind, as a row of small pictures ------- */
+.help-pic--g { flex: 1 1 100%; max-width: none; }
+.gal { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.gal img { display: block; width: 84px; height: auto; border: 1px solid var(--timber); border-radius: 5px; }
+.gal--wide img { width: 122px; }
+@media (max-width: 480px) { .gal img { width: 74px; } .gal--wide img { width: 96px; } }
+
+/* ---- Only what to move: a plain list of steps, pictures included ---------- */
+.lean-steps .steps-list > .step { font-size: 16px; }
+.lean-steps .step--grid .tgrid { max-width: 540px; margin: 0 auto; --tmax: 84px; }
+.lean-steps .tgrid--small + .tkey { display: flex; }
+.lean-steps .step--grid .tmpl { max-width: 290px; margin: 0 auto; }
+.solo-result .lean-none { margin: 6px 0 2px; }
+@media (max-width: 480px) { .lean-l { display: none; } .seg.seg--lean button { padding: 0 10px; font-size: 13.5px; } }

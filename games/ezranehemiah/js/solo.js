@@ -9,6 +9,7 @@
   var tiles = null;     // the Scroll Tiles as the player has tapped them so far, while the grid question is open
   var temple = null;    // the Temple as the player has tapped it so far, while the Temple question is open
   var picked = [];      // rows ticked so far in a "choose several" question
+  var corners = [];     // the corner Gates tapped so far for the human's Gatekeepers, while a game is being started
   // An action that was waiting for an answer when the page closed: work out its question again.
   if (store.S && store.S.pending) { try { L.resume(store.S); } catch (e) { store.S.pending = null; } }
 
@@ -33,6 +34,23 @@
     return key ? '<button type="button" class="icon-btn helpbtn" data-solo-help="' + key + '" aria-label="Rules: ' + esc(label || D.HELP[key].title) + '"><span class="q">?</span></button>' : '';
   }
   function stars(side) { return D.SIDES[side].stars === 1 ? '\u2605' : '\u2605\u2605'; }
+
+  // ---- All steps, or only what is moved on the board ----------------------
+  // store.lean: the automa's own book-keeping (their Supply, VP and Blessings) is left to the helper, and only the
+  // steps that change the Main Board, or that the human has to act on, are shown.
+  function leanHtml() {
+    var b = function (v, label) { return '<button type="button" data-solo-lean="' + v + '" aria-pressed="' + (!!store.lean === !!v) + '">' + label + '</button>'; };
+    return '<div class="lean"><span class="lean-l">Show</span><div class="seg seg--lean" role="group" aria-label="Automa steps shown">' + b(0, 'Every automa step') + b(1, 'Only what to move') + '</div>' + helpBtn('lean') + '</div>';
+  }
+  // The title of every Solo Helper screen, with that choice beside it.
+  function headHtml(eyebrow, title, sub) {
+    return '<div class="stephead stephead--solo"><div class="txt"><div class="eyebrow">' + eyebrow + '</div><h1>' + title + '</h1>' + (sub ? '<p class="small muted">' + sub + '</p>' : '') + '</div>' +
+      '<div class="tools">' + leanHtml() + '</div></div>';
+  }
+  // The steps to show. A step saved before this choice existed has no mark, so it is always shown.
+  function seen(steps) { return store.lean ? steps.filter(function (s) { return s.b === undefined || s.b; }) : steps; }
+  function words(s) { return store.lean && typeof s.b === 'string' ? s.b : s.t; }
+  var NOTHING = '<p class="lean-none">Nothing to move on the board.</p>';
 
   // ---- Player colours ----------------------------------------------------
   // Only for showing whose Scribe is whose: yours and the automa's are never the same colour.
@@ -95,8 +113,7 @@
     var s = D.SIDES[store.side].start, has = !!store.S;
     var card = D.ALTAR.filter(function (a) { return a.id === altarId(); })[0];
     return '<div class="solo-start">' +
-      '<div class="stephead"><div class="txt"><div class="eyebrow">Solo Mode</div><h1>New solo game</h1>' +
-      '<p class="small muted">The helper draws the automa\u2019s cards, works out their action and says what to move.</p></div></div>' +
+      headHtml('Solo Mode', 'New solo game', 'The helper draws the automa\u2019s cards, works out their action and says what to move.') +
       '<div class="solo-panel"><div class="note-head"><b>Solo Board side</b></div>' +
       '<div class="seg" role="group" aria-label="Solo Board side">' + ['A', 'B'].map(function (id) {
         return '<button type="button" data-solo-side="' + id + '" aria-pressed="' + (store.side === id) + '">' + stars(id) + '</button>';
@@ -111,7 +128,7 @@
       '<div class="solo-panel solo-panel--setup"><div class="note-head"><b>Set up the automa</b>' + helpBtn('setup') + '</div><ul class="solo-list">' +
       '<li>' + fmt(s.workers + ' Worker' + (s.workers > 1 ? 's' : '') + ', ' + s.silver + ' Silver and ' + s.gold + ' Gold in their Supply.') + '</li>' +
       '<li>1 Levite: 1 of their Workers from the Main Supply on the bottom space of their column of the Levite Track, near the bottom-left of the Main Board. The human places 1 the same way.</li>' +
-      '<li>A Gatekeeper: 1 of their Workers from the Main Supply on each of the two corner Gates the human does not take.</li>' +
+      '<li>2 Gatekeepers: 1 of their Workers from the Main Supply on each of the two corner Gates the human does not take. The helper asks which when the game starts.</li>' +
       '<li>VP Marker on 10. Altar Marker on 0, on top of the human\u2019s. Tent on the top-centre space of the Map.</li>' +
       '<li>Blessing Markers on 0. Their 12 Wall Cards beside the Solo Board.</li>' +
       '<li>They hold the Shofar and take the first turn.</li></ul></div>' +
@@ -202,7 +219,7 @@
   function picOf(s) { return s.grid ? gridHtml(s.grid.t, false, s.grid.mark, s.grid.move) : s.temple ? templeHtml(s.temple.t, false, s.temple.marks) : ''; }
   // noPic: the step's picture is drawn elsewhere (beside the steps that follow it).
   function stepLi(s, withHelp, noPic) {
-    return '<li class="step step--' + s.kind + '">' + (s.hero ? '<img class="step-thumb" src="img/tiles/' + D.HEROES[s.hero].tile + '.webp" alt="">' : '') + '<span class="t">' + fmt(s.t) + '</span>' + (withHelp ? helpBtn(s.help) : '') + '</li>' + (noPic ? '' :
+    return '<li class="step step--' + s.kind + '">' + (s.hero ? '<img class="step-thumb" src="img/tiles/' + D.HEROES[s.hero].tile + '.webp" alt="">' : '') + '<span class="t">' + fmt(words(s)) + '</span>' + (withHelp ? helpBtn(s.help) : '') + '</li>' + (noPic ? '' :
       (s.grid ? '<li class="step step--grid">' + gridHtml(s.grid.t, false, s.grid.mark, s.grid.move) + '</li>' : '') +
       (s.temple ? '<li class="step step--grid">' + templeHtml(s.temple.t, false, s.temple.marks) + '</li>' : ''));
   }
@@ -212,6 +229,9 @@
   // qHtml: the question the turn is waiting on, shown in the part that asks it.
   function turnHtml(steps, rows, focus, scheme, question, qHtml, cardsOnly) {
     var f = D.FOCUS[focus];
+    // Only what to move: no cards, no headings, no parts. Just the steps, with their pictures.
+    if (store.lean && !question && !cardsOnly) return leanList(steps, false);
+    steps = seen(steps);
     var of = function (sec) { return steps.filter(function (s) { return (s.sec || '') === sec; }); };
     var list = function (sec) {
       var li = of(sec).map(function (s) { return stepLi(s, false); }).join('');
@@ -238,7 +258,7 @@
       var before = at < 0 || wide ? all : all.slice(0, at + 1), after = at < 0 || wide ? [] : all.slice(at + 1);
       var stack = (sec === 'scheme' && aim) || (q && !all.length);
       return '<section class="turn-sec' + (stack ? ' turn-sec--stack' + (all.length ? '' : ' turn-sec--center') : '') + '"><h3><span>' + n + '. ' + SECTIONS[sec] + '</span>' + helpBtn(helpKeys(first, all)) + '</h3>' +
-        '<div class="turn-media">' + media + '</div><div class="turn-steps">' + ol(before) + '</div>' +
+        '<div class="turn-media">' + media + '</div><div class="turn-steps">' + (ol(before) || (store.lean && !q ? NOTHING : '')) + '</div>' +
         (at < 0 ? '' : '<div class="turn-pic' + (wide ? ' turn-pic--wide' : '') + '"><div class="turn-pic-img">' + picOf(all[at]) + '</div>' + ol(after) + '</div>') +
         (q ? '<div class="turn-q">' + q + '</div>' : '') + '</section>';
     };
@@ -253,7 +273,7 @@
       '<span class="srow srow--trades is-later"></span>' + aimMark(f) + '<span class="fsnip-more" aria-hidden="true">Full card</span></button></div>' : '';
     return (cardsOnly ? '' : list('')) +
       (trade ? part(1, 'trade', snippet(focus, 'trade', 'the Trades of the ' + f.name + ' card'), ['trade']) : '') +
-      (started ? part(2, 'scheme',
+      (started ? part(trade ? 2 : 1, 'scheme',
         '<button type="button" class="pcard pcard--btn' + (cut ? ' pcard--cut" style="aspect-ratio:508/' + Math.round(792 * cut) : '') + '" data-solo="fullscheme" aria-label="Show the full Scheme Card">' +
         '<span class="pcard-in"><img src="img/solo/scheme-' + scheme + '.webp" alt="Scheme Card">' + shade + '</span><span class="fsnip-more" aria-hidden="true">Full card</span></button>' +
         (aim ? '<button type="button" class="pcard pcard--btn" data-solo="fullcard" aria-label="Show the full Focus Card">' +
@@ -276,7 +296,12 @@
       '<img src="img/solo/focus-' + focus + '.webp" alt="Focus Card: ' + esc(alt) + '"><span class="fsnip-more" aria-hidden="true">Full card</span></button>';
   }
   var SECTIONS = { trade: 'Trade', scheme: 'Scheme Card' };
+  function leanList(steps, withHelp) {
+    var v = seen(steps);
+    return v.length ? '<div class="lean-steps"><ol class="steps-list">' + v.map(function (s) { return stepLi(s, withHelp); }).join('') + '</ol></div>' : NOTHING;
+  }
   function stepsHtml(steps, rows, scheme, withHelp, focus) {
+    if (store.lean) return leanList(steps, withHelp);
     var out = '', sec = null, open = false;
     var close = function () { if (open) { out += '</ol>'; open = false; } };
     var skipped = function () {
@@ -285,7 +310,8 @@
         return r.ok || withHelp ? '' : '<p class="skip">Row ' + (i + 1) + ': ' + esc(r.why) + '.</p>';
       }).join('');
     };
-    var heads = false;
+    var heads = false, any = steps.length > 0;
+    steps = seen(steps);
     steps.forEach(function (s) {
       if (s.sec && s.sec !== sec) {
         close(); sec = s.sec; heads = true;
@@ -299,11 +325,12 @@
     // A turn that stopped at a question before the Scheme Card produced anything still shows why rows were skipped.
     if (rows && rows.length && scheme && sec !== 'scheme') out += '<h3>' + SECTIONS.scheme + '</h3>' + skipped();
     void heads;
+    if (any && !steps.length) out += NOTHING;
     return out;
   }
   // Anything that is not an automa turn (Sabbath, scoring): its steps under one title with one "?".
   function otherHtml(title, steps) {
-    return '<div class="note-head"><div class="eyebrow">' + esc(title) + '</div>' + helpBtn(helpKeys([], steps)) + '</div>' + stepsHtml(steps, null, false, false);
+    return '<div class="note-head"><div class="eyebrow">' + esc(title) + '</div>' + helpBtn(helpKeys([], seen(steps))) + '</div>' + stepsHtml(steps, null, false, false);
   }
   // How a question's answers are laid out: short ones as equal buttons in even rows.
   // Answer buttons are all as wide as the longest answer needs, no wider, and sit centred.
@@ -312,12 +339,13 @@
     var n = options.length, longest = Math.max.apply(null, options.map(function (o) { return o.label.length; }));
     var num = longest < 3;
     if (options[0].icon) return ' opts--icon';
+    if (options[0].img) return ' opts--cards';
     return (num ? ' opts--num' : ' opts--text') + (n === 2 && !num ? ' opts--pair' : '') + '" style="--ch:' + longest + ';--n:' + n + ';--h:' + (n <= 4 ? n : Math.ceil(n / 2));
   }
   function questionHtml(q, canBack) {
     var opts = q.options.map(function (o) {
       // An answer that is a symbol on the board is shown as that symbol.
-      var face = o.icon ? '<img src="img/icons/' + o.icon + '.webp" alt="' + esc(o.label) + '">' : esc(o.label), tip = o.icon ? ' title="' + esc(o.label) + '"' : '';
+      var face = o.icon ? '<img src="img/icons/' + o.icon + '.webp" alt="' + esc(o.label) + '">' : o.img ? '<img src="img/' + o.img + '.webp" alt=""><span>' + esc(o.label) + '</span>' : esc(o.label), tip = o.icon ? ' title="' + esc(o.label) + '"' : '';
       return q.multi
         ? '<button type="button" class="opt" data-solo-tick="' + o.v + '" aria-pressed="' + (picked.indexOf(o.v) >= 0) + '"' + tip + '>' + face + '</button>'
         : '<button type="button" class="opt" data-solo-answer="' + esc(JSON.stringify(o.v)) + '"' + tip + '>' + face + '</button>';
@@ -382,15 +410,14 @@
     }
     // The title belongs to the column under it, so it sits inside that column and lines up with it.
     return '<div class="solo-play"><div class="solo-main">' +
-      '<div class="stephead"><div class="txt"><div class="eyebrow">Solo Mode ' + stars(g.side) + '</div><h1>' + head + '</h1>' +
-      (sub ? '<p class="small muted">' + esc(sub) + '</p>' : '') + '</div></div>' + top + body + '</div></div>';
+      headHtml('Solo Mode ' + stars(g.side), head, sub ? esc(sub) : '') + top + body + '</div></div>';
   }
   function logHtml() {
     var log = store.S.g.log;
-    return '<div class="stephead"><div class="txt"><div class="eyebrow">Solo Mode</div><h1>Log</h1></div></div>' +
+    return headHtml('Solo Mode', 'Log', '') +
       (log.length ? '<div class="solo-log">' + log.map(function (e) {
         return '<div class="solo-panel"><div class="eyebrow">' + esc(e.title) + '</div>' +
-          (e.focus ? '<p class="small muted">Focus Card: ' + D.FOCUS[e.focus].name + '. Scheme Card row ' + (e.rows.length) + '.</p>' : '') +
+          (e.focus && !store.lean ? '<p class="small muted">Focus Card: ' + D.FOCUS[e.focus].name + '. Scheme Card row ' + (e.rows.length) + '.</p>' : '') +
           stepsHtml(e.steps, e.rows, !!e.focus, false) + '</div>';
       }).join('') + '</div>' : '<p class="muted">Nothing has happened yet.</p>');
   }
@@ -465,18 +492,57 @@
       '<p class="small muted">' + (f ? 'The arrow points ' + esc(L.dirWords(f)) + '.' : 'They take the top-most row they can complete.') + '</p>';
     document.getElementById('dlg-tile').showModal();
   }
-  var YOURS = [['paid', 'The human paid the automa Silver', 'For using a Gate the automa holds, or branching off their Scribes.'],
-    ['connected', 'The human connected a Wall and a Gate', 'One of the two is the automa\u2019s, so they gain the reward too.'],
+  var YOURS = [['paid', 'The human paid the automa Silver', 'A Gatekeeper fee at a Gate the automa holds, or for branching off their Scribes.'],
+    ['connected', 'The human connected a Wall and a Gate, and the automa owns one of them', 'Log it only then: the automa gains the connection reward too.'],
     ['youFilled', 'The human filled a Temple Sector', 'The automa gains Silver for their Levites, and perhaps 2VP.']];
   // Shown once when a game starts: what to log on the human's turns.
   function showReminder() {
-    document.getElementById('dlg-tile-title').textContent = 'Remember the human\u2019s turns';
-    document.getElementById('dlg-tile-body').innerHTML = '<p>On each <b>Human turn</b> step, log when the human:</p>' +
-      '<ul class="solo-list"><li>pays the automa Silver</li><li>connects a Wall and a Gate</li><li>fills a Temple Sector</li></ul>' +
-      '<div class="q-foot"><button type="button" class="btn btn--yes" data-solo="shofar">Got it</button></div>';
-    document.getElementById('dlg-tile').showModal();
+    tileDlg('Remember the human\u2019s turns', '<p>On each <b>Human turn</b> step, log when the human:</p>' +
+      '<ul class="solo-list"><li>pays the automa Silver: a Gatekeeper fee at a Gate the automa holds, or for branching off their Scribes</li>' +
+      '<li>connects a Wall and a Gate, but only when the automa owns that Wall or that Gate</li><li>fills a Temple Sector</li></ul>' +
+      '<div class="q-foot"><button type="button" class="btn btn--yes" data-solo="shofar">Got it</button></div>');
   }
-  // The second start pop-up: who has the Shofar.
+  function tileDlg(title, body) {
+    document.getElementById('dlg-tile-title').textContent = title;
+    document.getElementById('dlg-tile-body').innerHTML = body;
+    if (!document.getElementById('dlg-tile').open) document.getElementById('dlg-tile').showModal();
+  }
+  // A game is still running: starting another one replaces it.
+  function showReplace() {
+    tileDlg('Start a new solo game?', '<p>A solo game is still in progress. A new game <b>replaces</b> it, and it cannot be brought back.</p>' +
+      '<div class="q-foot q-foot--stack"><button type="button" class="btn btn--yes" data-solo="new-yes">Start a new game</button>' +
+      '<button type="button" class="btn" data-solo="keep">Continue the current game</button>' +
+      '<button type="button" class="btn btn--cancel" data-close>Cancel</button></div>');
+  }
+  // The four corner Gates, where they sit on the Main Board. who: { gate: 'you' | 'opp' }. pick: the Gates can be tapped.
+  var CORNERS = [['sheep', 'tl'], ['horse', 'tr'], ['old', 'bl'], ['fountain', 'br']];
+  function cornersHtml(who, pick) {
+    return '<div class="gk"><span class="gk-wall" aria-hidden="true"></span><span class="gk-mid" aria-hidden="true">Main Board</span>' + CORNERS.map(function (c) {
+      var w = who[c[0]], name = D.GATES[c[0]].name, inner = '<span class="gk-fig">' + (w ? worker(w) : '') + '</span><b>' + name.replace(' Gate', '') + '<br>Gate</b>';
+      var cls = 'gk-gate gk-gate--' + c[1] + (w ? ' is-' + w : '');
+      return pick ? '<button type="button" class="' + cls + '" data-solo-corner="' + c[0] + '" aria-pressed="' + (w === 'you') + '" aria-label="' + name + (w ? ': the human\u2019s Gatekeeper' : '') + '">' + inner + '</button>'
+        : '<span class="' + cls + '" role="img" aria-label="' + name + ': ' + (w === 'you' ? 'the human' : 'the automa') + '">' + inner + '</span>';
+    }).join('') + '</div>';
+  }
+  function gkKey(list) {
+    return '<p class="tkey">' + list.map(function (v) { return '<span>' + worker(v) + (v === 'you' ? 'Human' : 'Automa') + '</span>'; }).join('') + '</p>';
+  }
+  // First start pop-up: which two corner Gates hold the human's Gatekeepers.
+  function showCorners() {
+    var who = {};
+    corners.forEach(function (id) { who[id] = 'you'; });
+    tileDlg('The human\u2019s Gatekeepers', '<p>Place the human\u2019s 2 Gatekeepers on any 2 corner Gates, then tap those 2 Gates here.</p>' + cornersHtml(who, true) +
+      '<div class="q-foot"><button type="button" class="btn btn--yes" data-solo="corners-ok"' + (corners.length === 2 ? '' : ' disabled') + '>Confirm</button>' +
+      '<button type="button" class="btn btn--cancel" data-close>Cancel</button></div>');
+  }
+  // Second start pop-up: the automa's Gatekeepers go on the other two.
+  function showAutomaCorners() {
+    var who = store.S.g.corners, theirs = CORNERS.map(function (c) { return c[0]; }).filter(function (id) { return who[id] === 'opp'; });
+    tileDlg('The automa\u2019s Gatekeepers', '<p>Place 1 of the automa\u2019s Workers from the Main Supply on each of the other 2 corner Gates: the <b>' +
+      D.GATES[theirs[0]].name + '</b> and the <b>' + D.GATES[theirs[1]].name + '</b>.</p>' + cornersHtml(who, false) + gkKey(['you', 'opp']) +
+      '<div class="q-foot"><button type="button" class="btn btn--yes" data-solo="reminder">Done</button></div>');
+  }
+  // The last start pop-up: who has the Shofar.
   function showShofar() {
     var opp = store.S.g.first === 'opp';
     document.getElementById('dlg-tile-title').textContent = opp ? 'The automa goes first' : 'The human goes first';
@@ -495,6 +561,13 @@
   function click(d) {
     var S = store.S;
     if (d.soloHelp) { showHelp(d.soloHelp); return true; }
+    if (d.soloLean) { store.lean = d.soloLean === '1'; save(); A().render(); return true; }
+    if (d.soloCorner) {
+      // Tapping a third Gate lets go of the first one tapped.
+      var ci = corners.indexOf(d.soloCorner);
+      if (ci >= 0) corners.splice(ci, 1); else { corners.push(d.soloCorner); if (corners.length > 2) corners.shift(); }
+      showCorners(); return true;
+    }
     if (d.soloSide) { store.side = d.soloSide; done(); return true; }
     if (d.soloAnswer !== undefined) { L.answer(S, JSON.parse(d.soloAnswer)); done(); return true; }
     if (d.soloTick) {
@@ -528,7 +601,16 @@
         store.altar = all[Math.floor(Math.random() * all.length)]; store.altarFor = setupKey(); save(); A().render(); return true;
       case 'altar-prev': case 'altar-next': stepAltar(d.solo === 'altar-next' ? 1 : -1); save(); A().render(); return true;
       // The order is for this game only: the next game starts again from the tiles drawn in Setup.
-      case 'new': store.S = L.newSession(store.side, null, altarId(), heroOrder()); store.heroes = null; store.tab = 'play'; store.human = null; done(); window.scrollTo(0, 0); showReminder(); return true;
+      case 'new': if (store.S && store.S.g.phase !== 'over') showReplace(); else { corners = []; showCorners(); } return true;
+      case 'new-yes': corners = []; showCorners(); return true;
+      case 'keep': document.getElementById('dlg-tile').close(); store.tab = 'play'; done(false); window.scrollTo(0, 0); return true;
+      case 'corners-ok':
+        if (corners.length !== 2) return true;
+        var held = {};
+        CORNERS.forEach(function (c) { held[c[0]] = corners.indexOf(c[0]) >= 0 ? 'you' : 'opp'; });
+        store.S = L.newSession(store.side, null, altarId(), heroOrder(), held); store.heroes = null; store.tab = 'play'; store.human = null; done(); window.scrollTo(0, 0);
+        showAutomaCorners(); return true;
+      case 'reminder': showReminder(); return true;
       case 'human':
         store.human = turnKey(S.g); done(false);
         var hp = document.getElementById('solo-human');

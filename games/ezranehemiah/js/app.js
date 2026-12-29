@@ -8,6 +8,10 @@
 
   var state = load() || { players: '4', promos: { a: false, b: false, c: false }, view: 'home', step: 'rubble',
     zoomed: false, rubble: null, scrolls: null, altar: null, stale: false };
+  // solo: the player count picked on the home page is Solo, not 2. Both use the 1-2 player setup, but only Solo shows the Solo Helper.
+  // (A helper saved before that choice existed keeps the Solo Helper if it was set to 1-2 players.)
+  if (state.solo === undefined) state.solo = state.players === '1-2';
+  if (!state.solo && state.view === 'solo') state.view = 'home';
 
   function load() {
     try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
@@ -21,7 +25,7 @@
     if (!m) return false;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* keep the address as it is */ }
     if (!got) return false;
-    state.players = got.players; state.rubble = got.rubble; state.scrolls = got.scrolls; state.altar = got.altar;
+    state.players = got.players; if (got.players !== '1-2') state.solo = false; state.rubble = got.rubble; state.scrolls = got.scrolls; state.altar = got.altar;
     state.stale = false; state.view = 'setup'; state.step = 'rubble'; state.zoomed = false; state.pan = null; state.only = null;
     save();
     return true;
@@ -66,8 +70,10 @@
     }).join('') + '</div>';
   }
   function segHtml() {
-    return '<div class="seg" role="group" aria-label="Players">' + ['1-2', '3', '4'].map(function (p) {
-      return '<button type="button" data-players="' + p + '" aria-pressed="' + (state.players === p) + '">' + p + '</button>';
+    // Solo and 2 players share one setup; the difference is whether the Solo Helper is offered.
+    var now = state.players === '1-2' ? (state.solo ? 'solo' : '2') : state.players;
+    return '<div class="seg" role="group" aria-label="Players">' + [['solo', 'Solo'], ['2', '2'], ['3', '3'], ['4', '4']].map(function (p) {
+      return '<button type="button" data-players="' + p[0] + '" aria-pressed="' + (now === p[0]) + '">' + p[1] + '</button>';
     }).join('') + '</div>';
   }
   function cube(k) { return '<span class="cube cube--' + k + '" title="' + D.RESOURCES[k].name + '"></span>'; }
@@ -84,8 +90,8 @@
       '<div class="spacer"></div><div class="actions">' +
       '<button type="button" class="btn btn--primary btn--big" data-act="new">' + (has ? 'New setup' : 'Start setup') + '</button>' +
       (has ? '<button type="button" class="btn btn--big" data-act="resume">Back to the current setup</button>' : '') +
-      '</div><div class="group"><h2>Solo Mode</h2>' +
-      '<button type="button" class="btn btn--big" data-cat="solo">' + (window.EN_SOLO.hasGame() ? 'Continue the solo game' : 'Play the solo automa') + '</button></div>' +
+      '</div>' + (state.solo ? '<div class="group"><h2>Solo Mode</h2>' +
+      '<button type="button" class="btn btn--big" data-cat="solo">' + (window.EN_SOLO.hasGame() ? 'Continue the solo game' : 'Play the solo automa') + '</button></div>' : '') +
       '<div class="group"><h2>Reference</h2><div class="refs">' +
       '<button type="button" class="btn" data-ref="cards">Character Cards</button>' +
       '<button type="button" class="btn" data-ref="walls">Wall Card benefits</button>' +
@@ -115,7 +121,7 @@
     return '<div class="topbar"><button type="button" class="btn navhome" data-act="home" aria-label="Home">' + HOME_ICON + '</button>' +
       '<div class="steps cats"><button type="button" data-cat="setup"' + cur(cat === 'setup') + '>Setup</button>' +
       '<button type="button" data-cat="ref"' + cur(cat === 'ref') + '>Reference</button>' +
-      '<button type="button" data-cat="solo"' + cur(cat === 'solo') + '>Solo Helper</button></div>' +
+      (state.solo ? '<button type="button" data-cat="solo"' + cur(cat === 'solo') + '>Solo Helper</button>' : '') + '</div>' +
       '<div class="steps subs">' + subs + '</div></div>';
   }
   function refTop(title) {
@@ -466,7 +472,7 @@
       bw.querySelectorAll('.keybtn').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.only === state.only); });
       return;
     }
-    if (d.players) { state.players = d.players; save(); render(); return; }
+    if (d.players) { state.solo = d.players === 'solo'; state.players = d.players === 'solo' || d.players === '2' ? '1-2' : d.players; save(); render(); return; }
     if (d.packInfo) { showPack(d.packInfo); return; }
     if (d.packTab) { state.refPack = d.packTab; save(); render(); return; }
     if (d.tile) { showTile(d.tile); return; }

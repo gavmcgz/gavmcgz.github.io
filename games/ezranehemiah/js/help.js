@@ -2,7 +2,7 @@
    Every topic is a summary of the rulebook section named in its `from`. */
 (function () {
   'use strict';
-  var SD = window.EN_SOLO_DATA || {};
+  var SD = window.EN_SOLO_DATA || {}, EN = window.EN_DATA || {};
 
   // match: the words that open the topic (regular expression source, case sensitive).
   // text: paragraphs; an array inside is a list. icon: a picture already used by the Tiles filter.
@@ -36,9 +36,9 @@
       'Once per turn, at any point in the turn, a player may take 1 Auxiliary Action. It is one of:',
       ['a Trade on the Character Card played this turn', 'turning over a Development Tile by paying its cost'] ] },
     trade: { title: 'Trades', icon: 'trade', from: 'Auxiliary Actions: Trade', match: ['(?:Top |Bottom )?Trades?', 'Trading'], text: [
-      'A Trade is an Auxiliary Action that uses the Character Card played this turn. There are two kinds.',
-      'Silver into Resources: first pay 1 Silver to the Gatekeeper of the Gate named on the card, then take the top or the bottom option. Any further Silver goes to the Main Supply.',
-      'Resources into Silver: no Gatekeeper is paid. Spend any number of the Resources shown to gain the Silver shown for each, as many times as wanted.'] },
+      'A Trade is an Auxiliary Action that uses the Character Card played this turn. There are two kinds, and both are pictured here.',
+      'Resources into Silver (no Gatekeeper symbol): no Gatekeeper is paid. Spend any number of the Resources shown to gain the Silver shown for each, as many times as wanted.',
+      'Silver into Resources (Gatekeeper symbol): first pay 1 Silver to the Gatekeeper of the Gate named on the card, then take the top or the bottom option. Any further Silver goes to the Main Supply.'] },
     gatekeeper: { title: 'Gatekeepers', icon: 'gatekeepers', from: 'Gatekeeper Setup; Building Gates; Trade', match: ['Gatekeepers?(?: fee)?'], text: [
       'A Gatekeeper is a Worker standing on a built Gate. That player owns the Gate for the rest of the game.',
       'At setup each player places 1 Gatekeeper on a corner Gate (2 each with 1-2 players). Building a Gate later adds another.',
@@ -67,10 +67,13 @@
       ['Cinders: 1 Grey Banner each', 'Stone or Wood: 2 Grey Banners each', 'Gold: 3 Grey Banners each'],
       'Cleared rubble goes to that player as Resources and can be used straight away, even to build on the same space.',
       'Clearing the last piece from a Wall space gives the Blessing shown there. Gate spaces give no Blessing.'] },
-    wall: { title: 'Walls', icon: 'building', from: 'Building Walls; Discounts When Building; Scoring Walls and Gates', match: ['Wall Cards?', 'Wall spaces?', 'Walls?'], text: [
+    wall: { title: 'Walls', icon: 'building', from: 'Building Walls; Discounts When Building', match: ['Wall spaces?', 'Walls?'], text: [
       'A Wall space can be built once its rubble is cleared. The player needs the Grey Banners and Resources printed on the space. Banners spent clearing rubble cannot be reused to build.',
-      'They draw 3 of their Wall Cards, place 1 on the space and gain the benefit in its centre straight away. Of the other two, one goes back on top of their pile and one on the bottom.',
-      'Discount: 3 Grey Banners or 1 Gold pay for 1 Stone or Wood, as many times as wanted.',
+      'They then place 1 of their Wall Cards on the space and gain its benefit.',
+      'Discount: 3 Grey Banners or 1 Gold pay for 1 Stone or Wood, as many times as wanted.'] },
+    wallcard: { title: 'Wall Cards', icon: 'building', from: 'Player Board Setup; Building Walls; Scoring Walls and Gates', match: ['Wall Cards?'], text: [
+      'Each player has the same 12 Wall Cards, shuffled facedown beside their Player Board.',
+      'To build a Wall a player draws 3 of them, places 1 on the space and gains the benefit in its centre straight away. Of the other two, one goes back on top of their pile and one on the bottom.',
       'The VP in the bottom-left corner of a Wall Card are scored at the end of the game.'] },
     gate: { title: 'Gates', icon: 'building', from: 'Gatekeeper Setup; Building Gates; Discounts When Building; Connecting Walls and Gates', match: ['(?:Old|Sheep|Horse|Fountain|Muster|East|Water|Valley|Dung|Fish) Gate', 'Gate Cards?', 'Gate spaces?', 'Gates?'], text: [
       'There are 10 Gates: the 4 corner Gates (Old, Sheep, Horse, Fountain), which are built from the start, and 6 with Gate Cards (Muster, East, Water, Valley, Dung, Fish).',
@@ -98,39 +101,52 @@
       'During the action each Levite does one thing:',
       ['places 1 Resource in the Temple or on the Altar', 'or gives 1 extra Red Banner'],
       'Levites are never fed.'] },
-    temple: { title: 'The Temple', icon: 'temple', from: 'Main Board Setup; Placing Resources in the Temple', match: ['Temple Mount', 'Temple rows?', 'Temple spaces?', 'Temple'], text: [
+    temple: { title: 'The Temple', icon: 'temple', from: 'Main Board Setup; Placing Resources in the Temple', match: ['Temple rows?', 'Temple spaces?', 'Temple'], text: [
       'With Red Banners, each Levite can place 1 Resource in the Temple. The row sets the cost, from 1 to 5 Red Banners, and the Resource goes in the left-most empty space of that row.',
       'Stone or Wood scores 1VP and Gold scores 2VP, straight away. Cinders cannot be placed. Once the Temple is full, nothing more can be placed.',
       'The row also gives a reward:',
       ['5 Banners: 1 Worker', '4 Banners: move the Tent 1 space', '3 Banners: 1 Food', '2 Banners: 1 Silver', '1 Banner: nothing'],
-      'With fewer than 4 players the Temple Mount covers the Temple, with the side for the player count face up.'] },
+      'With fewer than 4 players the Temple Mount covers the Temple.'] },
+    templemount: { title: 'Temple Mount', icon: 'temple', from: 'Main Board Setup', match: ['Temple Mount'], text: [
+      'With fewer than 4 players the Temple Mount is placed over the Temple area of the Main Board, with the side for the player count face up.',
+      'It leaves fewer Temple spaces to fill. Everything else about the Temple works the same way.'] },
     sector: { title: 'Temple Sectors', icon: 'temple', from: 'Filling Temple Sectors', match: ['Temple Sectors?', 'Sectors?'], text: [
       'The Temple is split into 3 Sectors. When the last space of a Sector is filled, resolve these straight away:',
       ['the player who placed the last Resource gains 2 Food', 'the player with the most Levites gains 2VP', 'the player with the fewest Levites loses 1VP (ignored with 1-2 players)', 'every player gains 1 Silver for each of their Levites'],
       'If tied: the tied player furthest ahead on the Altar Track gains the 2VP; the tied player furthest behind loses the 1VP.'] },
-    altar: { title: 'Altar and Altar Track', icon: 'altar', from: 'Placing Resources on the Altar; After Sabbath; End Game Scoring', match: ['Altar Track', 'Altar Markers?', 'Altar Leader', 'Altar'], text: [
+    altar: { title: 'The Altar', icon: 'altar', from: 'Placing Resources on the Altar', match: ['Altar'], text: [
       'With Red Banners, each Levite can place 1 Resource on the Altar:',
-      ['Wood: 3 Red Banners, move 2 spaces on the Altar Track', 'Cinders: 1 Red Banner, move 1 space'],
+      ['Wood: 3 Red Banners, move 2 spaces on the Altar Track', 'Cinders: 1 Red Banner, move 1 space'] ] },
+    altartrack: { title: 'Altar Track', icon: 'altar', from: 'Placing Resources on the Altar', match: ['Altar Track', 'Altar Markers?'], text: [
+      'Each player\u2019s Altar Marker starts on 0 and moves along the 18 spaces of the Altar Track.',
       'A player gains the reward under every space they move onto or past. Movement gained at the end of the Track is 1 Silver per space instead.',
-      'Tie-break for everything in the game: the player further along the Altar Track is ahead. On the same space, the lower Altar Marker is ahead, so a Marker that arrives goes on top.',
-      'The Altar Leader is the player furthest along. After the Sabbath in Rounds 1 and 2 they gain 1 Worker; at the end of the game they score 3VP.'] },
+      'Tie-break for everything in the game: the player further along the Altar Track is ahead. On the same space, the lower Altar Marker is ahead, so a Marker that arrives goes on top.'] },
+    leader: { title: 'Altar Leader', icon: 'altar', from: 'After Sabbath; End Game Scoring', match: ['Altar Leader'], text: [
+      'The Altar Leader is the player furthest along the Altar Track. On the same space, it is the player whose Altar Marker is underneath.',
+      'After the Sabbath in Rounds 1 and 2 they gain 1 Worker. At the end of the game they score 3VP.'] },
     judgment: { title: 'Altar Card and the Prophets', icon: 'altar', from: 'Main Board Setup; Prophets\u2019 Judgment', match: ['Altar Cards?', 'Prophets\u2019 Judgment', 'Prophets?', 'Zechariah', 'Haggai'], text: [
       'One side of one Altar Card is used each game. Its red flags give the Altar Track spaces where the two Prophets, Zechariah and Haggai, stand in each Round.',
       'When preparing for each Sabbath, every player resolves one space of the card: the row for the current Round, and',
       ['the left column if they are behind Zechariah', 'the middle column if they are between the Prophets', 'the right column if they are ahead of Haggai'],
       'For each Food a player must lose and cannot, they lose 2VP instead. A Trader or Elder retrieved here must be assigned at once as a Farmer or Labourer.',
       'The Prophets move on after the Sabbath in Rounds 1 and 2.'] },
-    torah: { title: 'Scribes and teaching the Torah', icon: 'scribes', from: 'Teaching the Torah', match: ['Scribes?', 'Torah', '[Bb]ranch(?:ing|es)?(?: off)?'], text: [
+    torah: { title: 'Scribes and teaching the Torah', icon: 'scribes', from: 'Teaching the Torah', match: ['Scribes?', 'Torah'], text: [
       'With Blue Banners a player may place 1 Worker from their Supply on a Scroll Tile as a Scribe. It stays for the rest of the game, and a tile holds one Scribe.',
       'Only the bottom row is open at the start. A Scribe opens the 2 tiles above it for every player; tiles beside it are not opened.',
       'Cost by row, from the top:',
       ['4VP row: 7 Blue Banners and 2 Gold', '3VP row: 6 Blue Banners and 1 Gold', '2VP row: 5 Blue Banners and 3 Silver', '1VP row: 3 Blue Banners and 2 Silver'],
-      'Branching off: a player also pays 1 Silver to the owner of each other player\u2019s Scribe they pass through to reach the tile. Their own Scribes are free. With a choice of two players to branch off, they choose whom to pay.',
+      'Reaching a tile above the bottom row means branching off the Scribes below it.',
       'At the end of the game each Scribe scores the VP of its row.'] },
-    scroll: { title: 'Scroll Tiles', icon: 'scribes', from: 'Main Board Setup; Teaching the Torah', match: ['(?:Gold |Wood |Stone )?[Ss]croll [Tt]iles?', 'Row [Bb]onus', 'Scroll rows?'], text: [
+    branch: { title: 'Branching off', icon: 'scribes', from: 'Teaching the Torah; White Workers (1-2 Players)', match: ['[Bb]ranch(?:ing|es|ed)?(?: off)?'], text: [
+      'A Scribe opens the 2 tiles above it for every player. Placing on one of those tiles is branching off that Scribe.',
+      'A player pays 1 Silver to the owner of each other player\u2019s Scribe they branch off to reach the tile. Their own Scribes are free. With a choice of two players to branch off, they choose whom to pay.',
+      'With 1-2 players, branching off a White Worker costs 1 Silver, paid to the Main Supply.'] },
+    scroll: { title: 'Scroll Tiles', icon: 'scribes', from: 'Main Board Setup; Teaching the Torah', match: ['(?:Gold |Wood |Stone )?[Ss]croll [Tt]iles?', 'Scroll rows?'], text: [
       'Setup places 6 Gold tiles on the top row, 9 Wood tiles on the two middle rows and the 3 Stone tiles on the bottom row. The rest go back in the box.',
-      'A player with a Scribe on a tile has its effect for the rest of the game. Gold tiles score at the end of the game, on top of the 4VP for their row. Stone tiles give a Hero Card.',
-      'Row Bonus: Food is stacked at the right end of the rows during setup, 3 on the 4VP row, 2 on the 3VP row and 1 on the 2VP row. The first player to place a Scribe in a row takes its Food.'] },
+      'A player with a Scribe on a tile has its effect for the rest of the game. Gold tiles score at the end of the game, on top of the 4VP for their row. Stone tiles give a Hero Card.'] },
+    rowbonus: { title: 'Row Bonus', icon: 'scribes', from: 'Main Board Setup; Teaching the Torah', match: ['Row [Bb]onus'], text: [
+      'Food is stacked at the right end of the Scroll rows during setup: 3 on the 4VP row, 2 on the 3VP row and 1 on the 2VP row.',
+      'The first player to place a Scribe in a row takes its Food. White Workers do not affect it.'] },
     white: { title: 'White Workers', from: 'White Workers (1-2 Players); Gatekeeper Setup', match: ['White Workers?'], text: [
       'With 1-2 players, a White Worker starts on each of the 2 outer Scroll Tiles of the bottom row.',
       'A player may branch off a White Worker by paying 1 Silver to the Main Supply.',
@@ -149,27 +165,43 @@
       'Each player has a Red, a Purple and an Orange Blessing Marker. Gaining a Blessing moves that Marker 1 space to the right; a wild Blessing moves the Marker of the player\u2019s choice.',
       'Column bonus: each time a player completes a set of all three, they gain the bonus above their left-most Marker. The three Markers do not have to be in the same column.',
       'A player who would gain a Blessing but cannot moves their Tent 1 space instead.'] },
-    development: { title: 'Development Tiles', icon: 'development', from: 'Turn Over a Development Tile; Development Tiles', match: ['Development Tiles?', 'Guards Tiles?'], text: [
-      'Each player has 5: Guards, Labourers, Farmers, Traders and Elders.',
+    development: { title: 'Development Tiles', icon: 'development', from: 'Turn Over a Development Tile; Development Tiles', match: ['Development Tiles?'], text: [
+      'Each player has 5: Guards, Labourers, Farmers, Traders and Elders. Both sides of one of each are pictured here.',
       'As an Auxiliary Action a player may pay the cost at the top-left of a tile to the Main Supply, gain the reward on its green bar and turn it over to its better side. Each turned-over tile is worth 2VP at the end of the game.',
-      'Workers already on a tile stay put and gain nothing extra when it is turned over.',
-      'Guards Tile: it limits how many Resources a player can keep between turns; any extra go back to the Main Supply at the end of every turn. Turned over, the limit is gone and the player may retrieve 1 Trader or Elder when preparing for each Sabbath, and must assign it as a Farmer or Labourer.'] },
-    traders: { title: 'Traders and Elders', icon: 'traders', from: 'Traders and Elders', match: ['Traders?', 'Elders?'], text: [
-      'Once per turn a player may place 1 Worker as a Trader, and 1 as an Elder, on a free space of their Player Board.',
-      ['Traders give Silver, Food or Resources', 'Elders give extra Banners, and sometimes Cinders, Food or Silver'],
-      'Each space holds one Worker. They stay until the end of the Round, then return to the player\u2019s Supply.'] },
-    farmers: { title: 'Farmers and Labourers', icon: 'farmers', from: 'Prepare for Sabbath', match: ['Farmers?', 'Labourers?'], text: [
-      'When preparing for the Sabbath, every Worker still in a player\u2019s Supply must be assigned as a Farmer or a Labourer.',
-      'Each produces what is printed beside it at once. A Labourer chooses 1 of its 2 options.'] },
+      'Workers already on a tile stay put and gain nothing extra when it is turned over.'] },
+    guards: { title: 'Guards Tile', icon: 'development', from: 'Player Board Setup; Development Tiles', match: ['Guards Tiles?', 'Guards'], text: [
+      'The Guards Tile limits how many Resources a player can keep between turns: one on each of its spaces. Any extra go back to the Main Supply at the end of every turn. The limit does not apply during a turn.',
+      'At setup, the Resources shown at its bottom-left are placed on 2 of its spaces.',
+      'It costs Silver to turn over and always gives 1 Tent movement. Turned over, the limit is gone, and the player may retrieve 1 Trader or Elder when preparing for each Sabbath, and must assign it as a Farmer or Labourer.',
+      'Guards Tiles differ in their limit, starting Resources and cost.'] },
+    traders: { title: 'Traders', icon: 'traders', from: 'Traders and Elders; Development Tiles', match: ['Traders?'], text: [
+      'Once per turn a player may place 1 Worker from their Supply as a Trader, on a free Trader space of their Player Board. They gain what is printed beside that space on the Traders Tile: Silver, Food or Resources.',
+      'There are 4 Trader spaces and each holds one Worker. Traders stay until after the Sabbath, then return to the player\u2019s Supply.',
+      'Traders Tile: every front is the same. Turning it over gives 1 Worker from the Main Supply and adds 2 rows: the first always gives 1 Gold, the second differs from tile to tile.'] },
+    elders: { title: 'Elders', icon: 'elders', from: 'Traders and Elders; Main Actions', match: ['Elders?'], text: [
+      'Once per turn a player may place 1 Worker from their Supply as an Elder, on a free Elder space of their Player Board. They gain the Banners printed beside that space on the Elders Tile for this turn\u2019s Main Action, and sometimes Cinders, Food or Silver.',
+      'There are 4 Elder spaces and each holds one Worker. Elders stay until after the Sabbath, then return to the player\u2019s Supply.',
+      'Each Elders Tile is different, often favouring one colour of Banner.'] },
+    farmers: { title: 'Farmers', icon: 'farmers', from: 'Prepare for Sabbath; Development Tiles', match: ['Farmers?'], text: [
+      'When preparing for the Sabbath, every Worker still in a player\u2019s Supply must be assigned as a Farmer or a Labourer, as many of each as they like.',
+      'Each Farmer produces what is printed on the Farmers Tile at once.',
+      'Farmers Tiles vary a lot. Turned over, every one also gives 1-2 Food when preparing for each Sabbath, whether or not any Farmer was assigned.'] },
+    labourers: { title: 'Labourers', icon: 'labourers', from: 'Prepare for Sabbath; Development Tiles', match: ['Labourers?'], text: [
+      'When preparing for the Sabbath, every Worker still in a player\u2019s Supply must be assigned as a Farmer or a Labourer, as many of each as they like.',
+      'Each Labourer chooses 1 of the 2 options printed on the Labourers Tile and produces it at once.',
+      'The backs of all Labourers Tiles are the same: better production than the front, including a way to gain Gold.'] },
     prepare: { title: 'Prepare for Sabbath', icon: 'sabbath', from: 'Prepare for Sabbath', match: ['Prepar(?:e|ing) for (?:the |each )?Sabbath'], text: [
       'After every player has taken 6 turns, all players do this at the same time, in any order they like:',
       ['assign the Workers left in their Supply as Farmers and Labourers', 'resolve the Prophets\u2019 Judgment on the Altar Card', 'resolve any of their effects that happen at this point'],
       'If the order matters, go clockwise from the player holding the Shofar.'] },
-    sabbath: { title: 'Sabbath', icon: 'sabbath', from: 'Sabbath; After Sabbath', match: ['Sabbaths?', '[Tt]uck(?:ed|ing|s)?'], text: [
+    sabbath: { title: 'Sabbath', icon: 'sabbath', from: 'Sabbath; After Sabbath', match: ['Sabbaths?'], text: [
       'The seventh day of each Round. All players, at the same time:',
       ['feed their Workers: 1 Food each, except Levites. Each Worker left unfed costs 2VP.', 'tuck Character Cards from their Player Board under their Player Aid: 1 in Rounds 1 and 3, 2 in Round 2', 'score every tucked Character Card'],
-      'A tucked card scores at this and every later Sabbath, and its top Banner counts for the rest of the game. Its Trade is lost. Cards in hand are never tucked; they carry over to the next Round.',
       'After the Sabbath in Rounds 1 and 2: the Prophets move, the Shofar passes clockwise, Traders, Elders, Farmers and Labourers return to their owners, the Altar Leader gains 1 Worker, and each player shuffles their untucked played cards into a new Draw Pile. After Round 2 each player also draws 1 card.'] },
+    tuck: { title: 'Tucking Character Cards', icon: 'sabbath', from: 'Sabbath: Tucking Character Cards', match: ['[Tt]uck(?:ed|ing|s)?'], text: [
+      'At each Sabbath a player tucks Character Cards from their Player Board under their Player Aid, so that only the top of each shows: 1 card in Rounds 1 and 3, 2 cards in Round 2.',
+      'A tucked card scores its condition at this and every later Sabbath, and its top Banner counts for the rest of the game. Its Trade is lost.',
+      'Cards in hand are never tucked; they carry over to the next Round.'] },
     endgame: { title: 'End Game Scoring', from: 'End Game Scoring', match: ['End [Gg]ame [Ss]coring', 'Victory Points?', 'Score Track'], text: [
       'After the third Sabbath, each player first turns what they hold into Silver: Gold 3, Stone, Wood and Food 2, Cinders 1. Then they score:',
       ['1VP per 5 Silver', '2VP per turned-over Development Tile', '3VP for the Altar Leader', 'the VP printed on their Walls and Gates', 'the row VP of each of their Scribes', 'the scoring conditions of their Scroll Tiles in the top row'],
@@ -181,50 +213,87 @@
 
   // Pictures from the game for each topic. s: file under img/. size: w = full width (a wide strip of the board), q = a squarer part of the board, c = a card or tile, t = a token.
   // m: numbered callouts, each [left, top, width, height (all % of the picture), what it is].
-  var CARD = { s: 'cards/mason', size: 'c' }, TEMPLE_M = [
+  // g: instead of one picture, a row of small ones (every card of a kind); gs: 'wide' for pictures wider than tall.
+  var TEMPLE_M = [
     [22, 8, 55, 14, 'Stone or Wood scores 1VP, Gold scores 2VP'],
     [5, 21, 13, 52, 'Red Banners needed for each row'],
     [77, 22, 17, 42, 'The reward for placing in that row'],
     [16, 72, 70, 25, 'What happens when a Sector is filled, left to right']];
-  function card(m) { return { s: CARD.s, size: 'c', m: m }; }
+  function card(m, id, cap) { return { s: 'cards/' + (id || 'mason'), size: 'c', m: m, cap: cap }; }
+  var BAN = [3, 1, 19, 36], GATE_TOP = 'Connection reward: gained by the Gate\u2019s owner, and by the owner of the Wall beside it if that is another player';
+  var GATE_CARDS = ['fish', 'water', 'valley', 'dung', 'muster', 'east'].map(function (g) { return 'help/gate-' + g; });
+  var ALL_CARDS = (EN.CHARACTERS || []).map(function (c) { return 'cards/' + c.id; });
+  function oneOf(type) { return Object.keys(EN.TILES || {}).filter(function (id) { return EN.TILES[id].type === type && !EN.TILES[id].pack; }).slice(0, 1).map(function (id) { return 'tiles/' + id; }); }
+  var DEV = {
+    guards: { s: 'help/dev-guards-both', cap: 'A Guards Tile, front and turned over', size: 'w', m: [[0, 0, 13, 20, 'Cost to turn it over'], [0, 22, 11, 20, 'Reward for turning it over: 1 Tent movement'], [10, 24, 37, 68, 'Storage spaces: one Resource each between turns'], [1, 70, 9, 25, 'Starting Resources'], [51, 2, 11, 20, '2VP at the end of the game'], [77, 2, 21, 18, 'Turned over: no limit, and retrieve 1 Trader or Elder before each Sabbath']] },
+    labourers: { s: 'help/dev-labourers-both', cap: 'A Labourers Tile, front and turned over', size: 'w', m: [[0, 0, 12, 28, 'Cost to turn it over'], [0, 32, 10, 30, 'Reward for turning it over'], [24, 14, 18, 62, 'The 2 options: each Labourer takes one'], [52, 3, 10, 28, '2VP at the end of the game'], [69, 14, 23, 62, 'Turned over: better options, including Gold']] },
+    farmers: { s: 'help/dev-farmers-both', cap: 'A Farmers Tile, front and turned over', size: 'q', m: [[1, 1, 21, 21, 'Cost to turn it over'], [23, 1, 25, 21, 'Reward for turning it over'], [66, 1, 20, 21, '2VP at the end of the game'], [56, 29, 40, 20, 'The better side: this one adds 1 Food before each Sabbath']] },
+    traders: { s: 'help/dev-traders-both', cap: 'A Traders Tile, front and turned over', size: 'q', m: [[1, 1, 13, 15, 'Cost to turn it over'], [15, 1, 13, 15, 'Reward for turning it over: 1 Worker'], [3, 21, 22, 36, 'What each Trader gives'], [70, 2, 12, 15, '2VP at the end of the game'], [53, 59, 28, 36, 'Turned over: 2 more rows. The first is always 1 Gold.']] },
+    elders: { s: 'help/dev-elders-both', cap: 'An Elders Tile, front and turned over', size: 'q', m: [[1, 1, 13, 15, 'Cost to turn it over'], [15, 1, 14, 15, 'Reward for turning it over'], [5, 21, 18, 54, 'The Banners each Elder gives'], [71, 2, 12, 15, '2VP at the end of the game'], [56, 21, 30, 74, 'Turned over: more Banners, with extras']] }
+  };
+  var SCROLLS_ROWS = [[2, 2, 7, 22, 'Cost of the row: Blue Banners plus Gold or Silver'], [92, 2, 7, 20, 'VP for each Scribe in the row'], [21, 74, 57, 24, 'The bottom row: the only one open at the start']];
   var PICS = {
     shofar: [{ s: 'help/shofar', size: 't' }],
-    character: [card([[3, 1, 19, 36, 'Its 3 Banners'], [26, 2, 42, 15, 'Scoring condition, used at each Sabbath once tucked'], [2, 71, 42, 10, 'The Gate named on the card'], [2, 82, 96, 16, 'Its Trade']])],
-    banner: [card([[3, 1, 19, 36, 'This card\u2019s 3 Banners. A Banner with no number is worth 1.']])],
-    trade: [card([[2, 71, 42, 10, 'The Gate named on the card. No fee here: this Trade has no Gatekeeper symbol.'], [2, 82, 96, 16, 'The Trade. This one turns Stone into Silver, as often as wanted (the \u221e sign).']])],
-    gatekeeper: [{ s: 'help/gate-valley', size: 'c', m: [[38, 58, 26, 25, 'The Gatekeeper stands here once the Gate is built'], [28, 5, 44, 13, 'Connection reward: gained by the Gate\u2019s owner, and by the owner of the Wall beside it if that is another player']] }],
+    character: [card([[3, 1, 19, 36, 'Its 3 Banners'], [26, 2, 42, 15, 'Scoring condition, used at each Sabbath once tucked'], [2, 71, 42, 10, 'The Gate named on the card'], [2, 82, 96, 16, 'Its Trade']]),
+      { g: ALL_CARDS, cap: 'All 10 Character Cards' }],
+    banner: [{ s: 'cards/singer', size: 'c', cap: '3 Red' }, { s: 'cards/mason', size: 'c', cap: '3 Grey' }, { s: 'cards/teacher', size: 'c', cap: '3 Blue' }, { s: 'cards/musician', size: 'c', cap: 'Mixed: 2 Red, 1 Blue' }],
+    trade: [{ s: 'help/trade-mason', size: 'q', cap: 'No Gatekeeper symbol', m: [[2, 9, 42, 25, 'The Gate named on the card. No fee: this Trade has no Gatekeeper symbol.'], [2, 44, 96, 50, 'Resources into Silver: 1 Stone for 2 Silver, as often as wanted (the \u221e sign)']] },
+      { s: 'help/trade-musician', size: 'q', cap: 'Gatekeeper symbol, two priced options', m: [[4, 34, 24, 63, 'Gatekeeper symbol: first pay 1 Silver to the Gatekeeper of the Gate named above it'], [2, 9, 42, 25, 'The Gate whose Gatekeeper is paid'], [30, 38, 58, 28, 'Top option: 3 Silver for 4 Food'], [30, 66, 58, 28, 'Bottom option: 5 Silver for 6 Food']] },
+      { s: 'help/trade-carpenter', size: 'q', cap: 'Gatekeeper symbol, one option with no further cost', m: [[4, 34, 24, 63, 'Gatekeeper symbol: 1 Silver to the Gatekeeper of the Dung Gate first'], [30, 38, 58, 28, 'Top option: 1 Wood for the fee alone'], [30, 66, 58, 28, 'Bottom option: 2 more Silver for 2 Wood']] }],
+    gatekeeper: [{ s: 'help/trade-musician', size: 'q', cap: 'A Trade with a Gatekeeper fee', m: [[4, 34, 24, 63, 'The Gatekeeper symbol on a Trade: 1 Silver is paid first'], [2, 9, 42, 25, 'The Gate whose Gatekeeper is paid']] },
+      { s: 'help/gate-valley', size: 'c', cap: 'A Gate Card', m: [[38, 58, 26, 25, 'The Gatekeeper stands here once the Gate is built. Until then the fee is put on this card.'], [28, 5, 44, 13, GATE_TOP]] },
+      { s: 'help/gate-neutral', size: 'c', cap: 'A neutral Gate (1-2 players)', m: [[56, 77, 44, 19, 'No Gatekeeper: the fee goes to the Main Supply']] }],
     silver: [{ s: 'help/coin', cap: '1 Silver', size: 't' }, { s: 'help/pouch', cap: '5 Silver', size: 't' }],
     food: [{ s: 'help/bread', cap: '1 Food', size: 't' }, { s: 'help/basket', cap: '5 Food', size: 't' }],
     rubble: [{ s: 'help/wall-spaces', size: 'w', m: [[8, 75, 9, 13, 'How many pieces of rubble the space starts with'], [8, 42, 8, 18, 'The Blessing for clearing the last piece from a Wall space'], [76, 3, 24, 92, 'A Gate space: no Blessing for clearing it']] }],
     wall: [{ s: 'help/wall-spaces', size: 'w', m: [[1, 59, 22, 15, 'Cost to build: Grey Banners and Resources'], [8, 42, 8, 18, 'Blessing for clearing the rubble, not for building'], [24, 3, 25, 92, 'One Wall space; the Wall Card goes on top']] }],
-    gate: [{ s: 'help/gate-valley', size: 'c', m: [[28, 5, 44, 13, 'Connection reward: gained by the Gate\u2019s owner, and by the owner of the Wall beside it if that is another player'], [38, 58, 26, 25, 'Space for the builder\u2019s Gatekeeper'], [50, 78, 28, 15, 'Reward for building the Gate'], [3, 76, 34, 22, 'VP at the end of the game']] }],
-    connect: [{ s: 'help/gate-muster', size: 'c', m: [[28, 5, 44, 13, 'Connection reward: gained by the Gate\u2019s owner, and by the owner of the Wall beside it if that is another player']] }],
-    neutral: [{ s: 'help/gate-neutral', size: 'c', m: [[56, 77, 44, 19, 'The side used with 1-2 players, when this Gate starts built']] }],
+    wallcard: [{ g: (EN.WALL_CARDS || []).map(function (w) { return 'walls/' + w.id; }), gs: 'wide', cap: 'The benefits of the 12 Wall Cards' }],
+    gate: [{ s: 'help/gate-valley', size: 'c', m: [[28, 5, 44, 13, GATE_TOP], [38, 58, 26, 25, 'Space for the builder\u2019s Gatekeeper'], [50, 78, 28, 15, 'Reward for building the Gate'], [3, 76, 34, 22, 'VP at the end of the game']] },
+      { g: GATE_CARDS, cap: 'The 6 Gate Cards: Fish, Water, Valley, Dung, Muster and East' }],
+    connect: [{ s: 'help/gate-muster', size: 'c', m: [[28, 5, 44, 13, GATE_TOP]] },
+      { g: GATE_CARDS, cap: 'Every Gate has its own connection reward across the top' }],
+    neutral: [{ s: 'help/gate-neutral', size: 'c', cap: 'Muster Gate', m: [[56, 77, 44, 19, 'The side used with 1-2 players, when this Gate starts built']] },
+      { s: 'help/gate-neutral-east', size: 'c', cap: 'East Gate', m: [[56, 77, 44, 19, 'Its 1-2 player side']] }],
     levite: [{ s: 'help/levites', size: 'q', m: [[9, 3, 20, 86, 'Food cost of each row'], [80, 3, 20, 86, 'Reward for placing there'], [27, 89, 55, 11, 'Each player\u2019s first Levite starts here'], [27, 3, 53, 86, 'One column for each player, filled from the bottom']] }],
-    temple: [{ s: 'help/temple', size: 'q', m: TEMPLE_M }, { s: 'help/temple-mount', size: 'c', m: [[78, 62, 22, 14, 'The Temple Mount: this side is for 1-2 players']] }],
+    temple: [{ s: 'help/temple', size: 'q', m: TEMPLE_M }],
+    templemount: [{ s: 'help/temple-mount', size: 'c', cap: '1-2 players', m: [[78, 62, 22, 14, 'The player count this side is for']] },
+      { s: 'help/temple-mount-3', size: 'c', cap: '3 players', m: [[84, 62, 16, 14, 'The player count this side is for']] }],
     sector: [{ s: 'help/temple', size: 'q', m: [[23, 20, 53, 52, 'The three Sectors are the three shades of stone'], [16, 72, 70, 25, 'The effects of a filled Sector, resolved left to right']] }],
-    altar: [{ s: 'help/altar-track', size: 'w', m: [[2, 27, 96, 15, 'Spaces 1 to 18. Markers start on 0, to the left.'], [16, 42, 7, 27, 'A golden space'], [2, 70, 96, 20, 'The reward for moving onto or past each space'], [82, 6, 16, 22, 'Past the end: 1 Silver for each space instead']] },
-      { s: 'help/altar', size: 'c', m: [[7, 8, 52, 14, 'Wood: 3 Red Banners, move 2 spaces'], [7, 23, 44, 14, 'Cinders: 1 Red Banner, move 1 space']] }],
-    judgment: [{ s: 'altar/a1', size: 'q', m: [[27, 1, 12, 96, 'Zechariah\u2019s space in Rounds 1, 2 and 3'], [62, 1, 12, 96, 'Haggai\u2019s space in Rounds 1, 2 and 3'], [1, 3, 25, 26, 'Round 1, behind Zechariah'], [40, 3, 21, 26, 'Round 1, between the Prophets'], [75, 3, 24, 26, 'Round 1, ahead of Haggai']] }],
-    torah: [{ s: 'help/scrolls', size: 'w', m: [[2, 2, 7, 22, 'Cost of the row: Blue Banners plus Gold or Silver'], [92, 2, 7, 20, 'VP for each Scribe in the row'], [21, 74, 57, 24, 'The bottom row: the only one open at the start']] }],
-    scroll: [{ s: 'help/scrolls', size: 'w', m: [[10, 2, 82, 22, 'Top row: 6 Gold Scroll Tiles'], [15, 26, 77, 46, 'Two middle rows: 9 Wood Scroll Tiles'], [28, 74, 50, 24, 'Bottom row: the 3 Stone Scroll Tiles'], [92, 2, 7, 20, 'Row VP. The Row Bonus Food is stacked beside it.']] }],
+    altar: [{ s: 'help/altar', size: 'c', m: [[7, 8, 52, 14, 'Wood: 3 Red Banners, move 2 spaces'], [7, 23, 44, 14, 'Cinders: 1 Red Banner, move 1 space']] }],
+    altartrack: [{ s: 'help/altar-track', size: 'w', m: [[2, 27, 96, 15, 'Spaces 1 to 18. Markers start on 0, to the left.'], [16, 42, 7, 27, 'A golden space'], [2, 70, 96, 20, 'The reward for moving onto or past each space'], [82, 6, 16, 22, 'Past the end: 1 Silver for each space instead']] }],
+    leader: [{ s: 'help/sabbath', size: 'w', m: [[82, 5, 18, 92, 'Altar Leader: 1 Worker after Rounds 1 and 2, 3VP after Round 3']] }],
+    judgment: [{ s: 'altar/a1', size: 'q', m: [[27, 1, 12, 96, 'Zechariah\u2019s space in Rounds 1, 2 and 3'], [62, 1, 12, 96, 'Haggai\u2019s space in Rounds 1, 2 and 3'], [1, 3, 25, 26, 'Round 1, behind Zechariah'], [40, 3, 21, 26, 'Round 1, between the Prophets'], [75, 3, 24, 26, 'Round 1, ahead of Haggai']] },
+      { g: (EN.ALTAR || []).filter(function (a) { return !a.pack && a.id !== 'a1'; }).map(function (a) { return 'altar/' + a.id; }), gs: 'wide', cap: 'The other Altar Card sides' }],
+    torah: [{ s: 'help/scrolls', size: 'w', m: SCROLLS_ROWS }],
+    branch: [{ s: 'help/scrolls', size: 'w', m: [[21, 74, 57, 24, 'Bottom row: no branching needed'], [15, 26, 77, 46, 'A tile up here is reached through a Scribe on one of the 2 tiles below it'], [2, 2, 7, 22, 'The cost of the row is paid as well']] }],
+    scroll: [{ s: 'help/scrolls', size: 'w', m: [[10, 2, 82, 22, 'Top row: 6 Gold Scroll Tiles'], [15, 26, 77, 46, 'Two middle rows: 9 Wood Scroll Tiles'], [28, 74, 50, 24, 'Bottom row: the 3 Stone Scroll Tiles']] },
+      { g: oneOf('gold').concat(oneOf('wood'), oneOf('stone')), gs: 'wide', cap: 'A Gold, a Wood and a Stone Scroll Tile' }],
+    rowbonus: [{ s: 'help/scrolls', size: 'w', m: [[92, 2, 7, 70, 'Row VP. The Row Bonus Food is stacked beside the top three rows.']] }],
     hero: [{ s: 'help/heroes', size: 'w', m: [[0, 1, 9, 15, 'Top Banner: counts once the card is tucked'], [0, 80, 33, 19, 'Rewards: left in Round 1, left and centre in Round 2, all three in Round 3']] }],
     tent: [{ s: 'help/map', size: 'q', m: [[69, 25, 12, 13, 'A reward, gained when the Tent crosses it'], [37, 43, 30, 14, 'Cannot gain a Worker or a Blessing? Move the Tent 1 space instead']] },
       { s: 'help/map-costs', size: 'c', m: [[31, 9, 22, 86, 'Blue Banners needed'], [59, 12, 22, 84, 'Spaces moved'], [13, 55, 18, 40, 'Plus 1 Cinders, Stone or Wood']] }],
     blessing: [{ s: 'help/blessings', size: 'w', m: [[2, 18, 10, 20, 'Orange'], [2, 44, 10, 20, 'Purple'], [2, 69, 10, 20, 'Red'], [26, 0, 72, 13, 'Column bonuses. A full set of three gains the one above the left-most Marker.']] }],
-    development: [{ s: 'help/pb-all', size: 'w', m: [[0, 1, 30, 47, 'Guards'], [31, 0, 20, 63, 'Farmers'], [52, 0, 20, 52, 'Traders'], [77, 0, 21, 52, 'Elders'], [0, 66, 38, 32, 'Labourers']] },
-      { s: 'help/dev-farmers-both', cap: 'A Farmers Tile, front and turned over', size: 'c', m: [[1, 1, 21, 21, 'Cost to turn it over'], [23, 1, 25, 21, 'Reward for turning it over'], [66, 1, 20, 21, '2VP at the end of the game'], [56, 29, 40, 20, 'The better side: this one adds 1 Food before each Sabbath']] }],
-    traders: [{ s: 'help/pb-traders', cap: 'The top of the Player Board with a Traders Tile and an Elders Tile in place', size: 'w', m: [[2, 16, 15, 70, 'Trader spaces: one Worker each'], [18, 15, 32, 70, 'What a Worker on each space gives'], [3, 85, 13, 14, 'Trader'], [52, 16, 14, 70, 'Elder spaces: one Worker each'], [68, 15, 31, 70, 'What a Worker on each space gives'], [53, 85, 13, 14, 'Elder'], [18, 0, 32, 15, 'Cost and reward for turning the tile over']] }],
-    farmers: [{ s: 'help/pb-farmers', cap: 'A Farmers Tile on the Player Board', size: 'c', m: [[10, 66, 78, 15, 'What each Farmer produces'], [32, 80, 36, 17, 'Farmers stand here'], [15, 39, 72, 26, 'This tile\u2019s own ability']] },
-      { s: 'help/pb-labourers', cap: 'A Labourers Tile on the Player Board', size: 'w', m: [[37, 22, 32, 62, 'Each Labourer takes 1 of these 2 options'], [80, 36, 16, 34, 'Labourers stand here']] }],
+    development: [{ s: 'help/pb-all', size: 'w', cap: 'All 5 on a Player Board', m: [[0, 1, 30, 47, 'Guards'], [31, 0, 20, 63, 'Farmers'], [52, 0, 20, 52, 'Traders'], [77, 0, 21, 52, 'Elders'], [0, 66, 38, 32, 'Labourers']] },
+      DEV.guards, DEV.labourers, DEV.farmers, DEV.traders, DEV.elders],
+    guards: [DEV.guards],
+    traders: [{ s: 'help/pb-traders-only', cap: 'A Traders Tile on the Player Board', size: 'c', m: [[4, 16, 29, 70, 'Trader spaces: one Worker each'], [35, 15, 63, 70, 'What a Worker on each space gives'], [6, 85, 25, 14, 'Trader'], [35, 0, 63, 15, 'Cost and reward for turning the tile over']] }, DEV.traders],
+    elders: [{ s: 'help/pb-elders', cap: 'An Elders Tile on the Player Board', size: 'c', m: [[4, 16, 28, 70, 'Elder spaces: one Worker each'], [36, 15, 62, 70, 'The Banners a Worker on each space gives'], [6, 85, 26, 14, 'Elder'], [36, 0, 62, 15, 'Cost and reward for turning the tile over']] }, DEV.elders],
+    farmers: [{ s: 'help/pb-farmers', cap: 'A Farmers Tile on the Player Board', size: 'c', m: [[10, 66, 78, 15, 'What each Farmer produces'], [32, 80, 36, 17, 'Farmers stand here'], [15, 39, 72, 26, 'This tile\u2019s own ability']] }, DEV.farmers],
+    labourers: [{ s: 'help/pb-labourers', cap: 'A Labourers Tile on the Player Board', size: 'w', m: [[37, 22, 32, 62, 'Each Labourer takes 1 of these 2 options'], [80, 36, 16, 34, 'Labourers stand here']] }, DEV.labourers],
     sabbath: [{ s: 'help/sabbath', size: 'w', m: [[0, 5, 11, 92, 'Rounds 1, 2 and 3'], [12, 3, 49, 94, 'The Altar Card sits here, under the Prophets\u2019 flags'], [62, 5, 20, 92, 'Cards to tuck: 1, 2, then 1'], [82, 5, 18, 92, 'Altar Leader: 1 Worker after Rounds 1 and 2, 3VP after Round 3']] }],
-    focus: [{ s: 'solo/focus-fish', size: 'c', m: [[14, 9, 72, 12, 'The Gate targeted first'], [11, 41, 15, 10, 'Black box: which way to move on, and which column of Scroll Tiles'], [3, 72, 94, 27, 'The two Trade options']] }],
-    scheme: [{ s: 'solo/scheme-s1', size: 'c', m: [[14, 7, 38, 24, 'What the automa needs'], [58, 9, 28, 22, 'The action taken'], [10, 36, 82, 22, 'Second row, used if the first cannot be done'], [10, 65, 82, 22, 'Third row']] }]
+    tuck: [{ s: 'help/sabbath', size: 'w', m: [[62, 5, 20, 92, 'Cards to tuck in Rounds 1, 2 and 3']] },
+      card([[3, 1, 19, 13, 'Top Banner: kept for the rest of the game'], [26, 2, 42, 15, 'Scoring condition: scored at every Sabbath from now on'], [2, 82, 96, 16, 'Trade: lost once tucked']])],
+    focus: [{ s: 'solo/focus-fish', size: 'c', m: [[14, 9, 72, 12, 'The Gate targeted first'], [11, 41, 15, 10, 'Black box: which way to move on, and which column of Scroll Tiles'], [3, 72, 94, 27, 'The two Trade options']] },
+      { g: Object.keys(SD.FOCUS || {}).map(function (id) { return 'solo/focus-' + id; }), cap: 'All 10 Focus Cards' }],
+    scheme: [{ s: 'solo/scheme-s1', size: 'c', m: [[14, 7, 38, 24, 'What the automa needs'], [58, 9, 28, 22, 'The action taken'], [10, 36, 82, 22, 'Second row, used if the first cannot be done'], [10, 65, 82, 22, 'Third row']] },
+      { g: Object.keys(SD.SCHEME || {}).map(function (id) { return 'solo/scheme-' + id; }), cap: 'All 6 Scheme Cards' }]
   };
   function picsHtml(id) {
     var list = PICS[id];
     if (!list) return '';
     return '<div class="help-pics">' + list.map(function (p) {
+      if (p.g) return '<figure class="help-pic help-pic--g"><span class="gal' + (p.gs ? ' gal--' + p.gs : '') + '">' + p.g.map(function (f) { return '<img src="img/' + f + '.webp" alt="" loading="lazy">'; }).join('') + '</span>' +
+        '<figcaption><span class="pic-cap">' + esc(p.cap) + '</span></figcaption></figure>';
       var m = p.m || [];
       return '<figure class="help-pic help-pic--' + p.size + (m.length ? ' help-pic--m' : '') + '"><span class="pic-wrap"><img src="img/' + p.s + '.webp" alt="">' +
         m.map(function (k, i) { return '<span class="mk" style="left:' + k[0] + '%;top:' + k[1] + '%;width:' + k[2] + '%;height:' + k[3] + '%"><b>' + (i + 1) + '</b></span>'; }).join('') + '</span>' +

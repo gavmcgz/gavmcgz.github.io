@@ -215,7 +215,7 @@
       'After clearing the rubble they pay 3 Gold to the Main Supply. The cost printed on the board is ignored. Gold just gained from the rubble can be used.',
       'They build the top Wall Card of their pile and gain its benefit.',
       'If no Wall space has rubble, they only build if they have 3 Gold.'],
-      notes: [['This helper keeps their Wall Card pile and names the card to build, so their real pile does not need shuffling. Just find the named card.', 'How this helper works']] },
+      notes: [['Keep their 12 Wall Cards shuffled in a facedown pile. When they build, the helper asks the human to draw the top card and say which one it is.', 'How this helper works']] },
     gate: { title: 'Building a Gate', page: SRC.RULEBOOK + ' p.19 and p.34', rule: [
       'After clearing the rubble they pay 3 Gold to the Main Supply and place 1 Worker on the Gate Card as a Gatekeeper.',
       'They take any Silver on the Gate Card, then gain the reward printed next to the Gatekeeper.',
@@ -283,10 +283,17 @@
       'The row value of each of their Scribes.',
       'They score no Development Tiles and none of the scoring printed on Scroll Tiles.',
       'The human wins by scoring more. If tied, the human wins only as the Altar Leader.'] },
+    lean: { title: 'Every step, or only what to move', page: 'How this helper works', rule: [
+      'The helper counts everything the automa owns: their Silver, Gold and Workers, their VP and their three Blessing Markers. Those numbers are in the panel headed The Automa, which also shows what the last action added and took away.',
+      'So the automa\u2019s Supply, VP Marker and Blessing Markers do not have to be kept up to date on the table. \u201cOnly what to move\u201d hides every step that only changes those numbers, along with the cards and the Trade and Scheme Card headings.',
+      'What stays is everything the human still has to move, because it changes the Main Board or the human\u2019s own Supply: Workers placed as Levites, Scribes and Gatekeepers, Gold placed in the Temple, rubble cleared, Walls and Gates built, Silver put on or taken off a Gate Card, White Workers, Hero Cards, the Tent, the Altar Marker, the Prophets and the Shofar, and anything the human gains or pays.',
+      'The Tent and the Altar Marker stay because the helper asks about the Altar Track: when two Markers share a space, only the table shows which is underneath.',
+      'With \u201cOnly what to move\u201d, take pieces the automa places from the box or the Main Supply as needed.',
+      '\u201cEvery automa step\u201d shows the cards and every payment and gain as well, for moving all of the automa\u2019s pieces by hand or checking the helper\u2019s count.'] },
     yours: { title: 'Things on the human\u2019s turn', page: P(31), rule: [
       'Some things the human does change what the automa has, so tell the helper when they happen.',
       'Silver the human owes the automa (for using a Gate they hold, or branching off their Scribes) is paid from the human\u2019s Supply to the automa\u2019s.',
-      'If the human builds a Wall next to a Gate the automa holds, or a Gate next to one of the automa\u2019s Walls, the automa gains the connection reward too.',
+      'If the human builds a Wall next to a Gate the automa holds, or a Gate next to one of the automa\u2019s Walls, the automa gains the connection reward too. A connection between a Wall and a Gate that are both the human\u2019s gives the automa nothing, so it is not logged.',
       'If the human fills a Temple Sector, the automa still gains 1 Silver per Levite, and 2VP if they have the most Levites.'] }
   };
 
