@@ -149,7 +149,7 @@
       'They start with 1 Levite. Place the human\u2019s 2 Gatekeepers on any two corner Gates and one of the automa\u2019s Workers on each of the other two. Place the White Workers on the two outer Scroll Tiles of the bottom row.'] },
     focus: { title: 'Focus Card', page: P(32), rule: [
       'Each automa turn starts with a Focus Card. Its Gate, and the black box with the white arrow, decide which Gate, Wall or Scroll Tile they go for later in the turn.',
-      'The bottom of the card has two Trades. They make ONE of them before the Scheme Card is revealed.'] },
+      'The bottom of the card has two Trades. They make ONE, the one that spends the most Silver, before the Scheme Card is revealed. If they can make neither, they move their Tent 1 space instead.'] },
     trade: { title: 'Automa Trade', page: P(32), rule: [
       'They make ONE Trade, and always the one that spends the most Silver they can afford.',
       'If the card shows a Gatekeeper, they first pay 1 Silver to whoever holds the named Gate: to the human if it is the human\u2019s, onto the Gate Card if the Gate is not built yet, to the Main Supply if it is a neutral Gate, and nothing if they hold it themselves.',
