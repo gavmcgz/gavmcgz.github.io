@@ -166,7 +166,7 @@
       'Column bonus: each time a player completes a set of all three, they gain the bonus above their left-most Marker. The three Markers do not have to be in the same column.',
       'A player who would gain a Blessing but cannot moves their Tent 1 space instead.'] },
     development: { title: 'Development Tiles', icon: 'development', from: 'Turn Over a Development Tile; Development Tiles', match: ['Development Tiles?'], text: [
-      'Each player has 5: Guards, Labourers, Farmers, Traders and Elders. Both sides of one of each are pictured here.',
+      'Each player has 5: Guards, Labourers, Farmers, Traders and Elders. Reference, Tiles, Development Tiles explains every spot on each.',
       'As an Auxiliary Action a player may pay the cost at the top-left of a tile to the Main Supply, gain the reward on its green bar and turn it over to its better side. Each turned-over tile is worth 2VP at the end of the game.',
       'Workers already on a tile stay put and gain nothing extra when it is turned over.'] },
     guards: { title: 'Guards Tile', icon: 'development', from: 'Player Board Setup; Development Tiles', match: ['Guards Tiles?', 'Guards'], text: [
@@ -224,13 +224,14 @@
   var GATE_CARDS = ['fish', 'water', 'valley', 'dung', 'muster', 'east'].map(function (g) { return 'help/gate-' + g; });
   var ALL_CARDS = (EN.CHARACTERS || []).map(function (c) { return 'cards/' + c.id; });
   function oneOf(type) { return Object.keys(EN.TILES || {}).filter(function (id) { return EN.TILES[id].type === type && !EN.TILES[id].pack; }).slice(0, 1).map(function (id) { return 'tiles/' + id; }); }
-  var DEV = {
-    guards: { s: 'help/dev-guards-both', cap: 'A Guards Tile, front and turned over', size: 'w', m: [[0, 0, 13, 20, 'Cost to turn it over'], [0, 22, 11, 20, 'Reward for turning it over: 1 Tent movement'], [10, 24, 37, 68, 'Storage spaces: one Resource each between turns'], [1, 70, 9, 25, 'Starting Resources'], [51, 2, 11, 20, '2VP at the end of the game'], [77, 2, 21, 18, 'Turned over: no limit, and retrieve 1 Trader or Elder before each Sabbath']] },
-    labourers: { s: 'help/dev-labourers-both', cap: 'A Labourers Tile, front and turned over', size: 'w', m: [[0, 0, 12, 28, 'Cost to turn it over'], [0, 32, 10, 30, 'Reward for turning it over'], [24, 14, 18, 62, 'The 2 options: each Labourer takes one'], [52, 3, 10, 28, '2VP at the end of the game'], [69, 14, 23, 62, 'Turned over: better options, including Gold']] },
-    farmers: { s: 'help/dev-farmers-both', cap: 'A Farmers Tile, front and turned over', size: 'q', m: [[1, 1, 21, 21, 'Cost to turn it over'], [23, 1, 25, 21, 'Reward for turning it over'], [66, 1, 20, 21, '2VP at the end of the game'], [56, 29, 40, 20, 'The better side: this one adds 1 Food before each Sabbath']] },
-    traders: { s: 'help/dev-traders-both', cap: 'A Traders Tile, front and turned over', size: 'q', m: [[1, 1, 13, 15, 'Cost to turn it over'], [15, 1, 13, 15, 'Reward for turning it over: 1 Worker'], [3, 21, 22, 36, 'What each Trader gives'], [70, 2, 12, 15, '2VP at the end of the game'], [53, 59, 28, 36, 'Turned over: 2 more rows. The first is always 1 Gold.']] },
-    elders: { s: 'help/dev-elders-both', cap: 'An Elders Tile, front and turned over', size: 'q', m: [[1, 1, 13, 15, 'Cost to turn it over'], [15, 1, 14, 15, 'Reward for turning it over'], [5, 21, 18, 54, 'The Banners each Elder gives'], [71, 2, 12, 15, '2VP at the end of the game'], [56, 21, 30, 74, 'Turned over: more Banners, with extras']] }
-  };
+  // Both sides of one tile of each type, with the same boxes as the Reference page (data.js, DEV_TILES).
+  var DEV = {};
+  (EN.DEV_TILES || []).forEach(function (t) {
+    DEV[t.id] = ['front', 'back'].map(function (side) {
+      return { s: 'dev/' + t.id + '-' + side, size: t[side].w > t[side].h * 1.2 ? 'w' : t[side].w > 500 ? 'q' : 'c', cap: (side === 'front' ? 'Front' : 'Turned over'),
+        m: t[side].m.map(function (k) { return [k[0], k[1], k[2], k[3], k[5]]; }) };
+    });
+  });
   var SCROLLS_ROWS = [[1.5, 4, 7, 24, 'Cost of the row: Blue Banners plus Gold or Silver'], [91, 4, 7.5, 24, 'VP for each Scribe in the row'], [22, 72, 55, 24, 'The bottom row: the only one open at the start']];
   var PICS = {
     shofar: [{ s: 'help/shofar', size: 't' }],
@@ -274,12 +275,12 @@
       { s: 'help/map-costs', size: 'c', m: [[31, 9, 22, 86, 'Blue Banners needed'], [59, 12, 22, 84, 'Spaces moved'], [13, 55, 18, 40, 'Plus 1 Cinders, Stone or Wood']] }],
     blessing: [{ s: 'help/blessings', size: 'w', m: [[2, 18, 10, 20, 'Orange'], [2, 44, 10, 20, 'Purple'], [2, 69, 10, 20, 'Red'], [26, 0, 72, 13, 'Column bonuses. A full set of three gains the one above the left-most Marker.']] }],
     development: [{ s: 'help/pb-all', size: 'w', cap: 'All 5 on a Player Board', m: [[0, 1, 30, 47, 'Guards'], [31, 0, 20, 63, 'Farmers'], [52, 0, 20, 52, 'Traders'], [77, 0, 21, 52, 'Elders'], [0, 66, 38, 32, 'Labourers']] },
-      DEV.guards, DEV.labourers, DEV.farmers, DEV.traders, DEV.elders],
-    guards: [DEV.guards],
-    traders: [{ s: 'help/pb-traders-only', cap: 'A Traders Tile on the Player Board', size: 'c', m: [[4, 16, 29, 70, 'Trader spaces: one Worker each'], [35, 15, 63, 70, 'What a Worker on each space gives'], [6, 85, 25, 14, 'Trader'], [35, 0, 63, 15, 'Cost and reward for turning the tile over']] }, DEV.traders],
-    elders: [{ s: 'help/pb-elders', cap: 'An Elders Tile on the Player Board', size: 'c', m: [[4, 16, 28, 70, 'Elder spaces: one Worker each'], [36, 15, 62, 70, 'The Banners a Worker on each space gives'], [6, 85, 26, 14, 'Elder'], [36, 0, 62, 15, 'Cost and reward for turning the tile over']] }, DEV.elders],
-    farmers: [{ s: 'help/pb-farmers', cap: 'A Farmers Tile on the Player Board', size: 'c', m: [[10, 66, 78, 15, 'What each Farmer produces'], [32, 80, 36, 17, 'Farmers stand here'], [15, 39, 72, 26, 'This tile\u2019s own ability']] }, DEV.farmers],
-    labourers: [{ s: 'help/pb-labourers', cap: 'A Labourers Tile on the Player Board', size: 'w', m: [[37, 22, 32, 62, 'Each Labourer takes 1 of these 2 options'], [80, 36, 16, 34, 'Labourers stand here']] }, DEV.labourers],
+      ],
+    guards: DEV.guards,
+    traders: [{ s: 'help/pb-traders-only', cap: 'A Traders Tile on the Player Board', size: 'c', m: [[4, 16, 29, 70, 'Trader spaces: one Worker each'], [35, 15, 63, 70, 'What a Worker on each space gives'], [6, 85, 25, 14, 'Trader'], [35, 0, 63, 15, 'Cost and reward for turning the tile over']] }].concat(DEV.traders),
+    elders: [{ s: 'help/pb-elders', cap: 'An Elders Tile on the Player Board', size: 'c', m: [[4, 16, 28, 70, 'Elder spaces: one Worker each'], [36, 15, 62, 70, 'The Banners a Worker on each space gives'], [6, 85, 26, 14, 'Elder'], [36, 0, 62, 15, 'Cost and reward for turning the tile over']] }].concat(DEV.elders),
+    farmers: [{ s: 'help/pb-farmers', cap: 'A Farmers Tile on the Player Board', size: 'c', m: [[10, 66, 78, 15, 'What each Farmer produces'], [32, 80, 36, 17, 'Farmers stand here'], [15, 39, 72, 26, 'This tile\u2019s own ability']] }].concat(DEV.farmers),
+    labourers: [{ s: 'help/pb-labourers', cap: 'A Labourers Tile on the Player Board', size: 'w', m: [[37, 22, 32, 62, 'Each Labourer takes 1 of these 2 options'], [80, 36, 16, 34, 'Labourers stand here']] }].concat(DEV.labourers),
     sabbath: [{ s: 'help/sabbath', size: 'w', m: [[0, 5, 11, 92, 'Rounds 1, 2 and 3'], [12, 3, 49, 94, 'The Altar Card sits here, under the Prophets\u2019 flags'], [62, 5, 20, 92, 'Cards to tuck: 1, 2, then 1'], [82, 5, 18, 92, 'Altar Leader: 1 Worker after Rounds 1 and 2, 3VP after Round 3']] }],
     tuck: [{ s: 'help/sabbath', size: 'w', m: [[62, 5, 20, 92, 'Cards to tuck in Rounds 1, 2 and 3']] },
       card([[3, 1, 19, 13, 'Top Banner: kept for the rest of the game'], [26, 2, 42, 15, 'Scoring condition: scored at every Sabbath from now on'], [2, 82, 96, 16, 'Trade: lost once tucked']])],
@@ -366,16 +367,21 @@
   var dlg = document.getElementById('dlg-help'), body = document.getElementById('dlg-help-body');
   var trail = [];   // [{ id, y }]
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // What a topic shows: its pictures, its rules and where they come from. Also used inside the Reference pages.
+  function bodyHtml(id) {
+    var t = TOPICS[id], h = t.solo ? SD.HELP[t.solo] : null;
+    return (PICS[id] ? picsHtml(id) : t.icon ? '<img class="help-icon" src="img/icons/' + t.icon + '.webp" alt="">' : '') +
+      (h ? h.rule.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '<p class="src-line">' + esc(h.page) + '</p>'
+        : t.text.map(function (x) {
+          return typeof x === 'string' ? '<p>' + esc(x) + '</p>' : '<ul class="solo-list">' + x.map(function (li) { return '<li>' + esc(li) + '</li>'; }).join('') + '</ul>';
+        }).join('') + '<p class="src-line">Rulebook: ' + esc(t.from) + '</p>');
+  }
   function show() {
     var id = trail[trail.length - 1].id, t = TOPICS[id], h = t.solo ? SD.HELP[t.solo] : null;
     current = id;
     document.getElementById('dlg-help-title').textContent = h ? h.title : t.title;
     document.getElementById('dlg-help-back').hidden = trail.length < 2;
-    body.innerHTML = (PICS[id] ? picsHtml(id) : t.icon ? '<img class="help-icon" src="img/icons/' + t.icon + '.webp" alt="">' : '') +
-      (h ? h.rule.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '<p class="src-line">' + esc(h.page) + '</p>'
-        : t.text.map(function (x) {
-          return typeof x === 'string' ? '<p>' + esc(x) + '</p>' : '<ul class="solo-list">' + x.map(function (li) { return '<li>' + esc(li) + '</li>'; }).join('') + '</ul>';
-        }).join('') + '<p class="src-line">Rulebook: ' + esc(t.from) + '</p>');
+    body.innerHTML = bodyHtml(id);
     if (!dlg.open) dlg.showModal();
     body.scrollTop = trail[trail.length - 1].y || 0;
   }
@@ -399,7 +405,7 @@
   });
   dlg.addEventListener('close', function () { trail = []; current = null; });
 
-  window.EN_HELP = { open: open, topics: TOPICS };
+  window.EN_HELP = { open: open, topics: TOPICS, body: bodyHtml, pics: PICS };
   link(document.body);
   watch();
 })();

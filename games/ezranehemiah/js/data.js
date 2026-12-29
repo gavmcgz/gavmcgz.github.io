@@ -247,6 +247,109 @@
       trades: ['Spend 1 Food to gain 2 Silver.'] }
   ];
   // Filters for the "All Scroll Tiles" view. A tile can sit under several.
+  // ---- Development Tiles ----------------------------------------------------
+  // One tile of each type, spot by spot. m: [left %, top %, width %, height %, what is printed, what it means],
+  // measured on the picture of that side. others: the rest of that type, from the rulebook's pictures (pages 23 and 37).
+  var VP2 = 'Worth 2VP at the end of the game, like every turned-over Development Tile.';
+  var BASIC = 'Stone, Wood or Cinders';
+  var DEV_TILES = [
+    { id: 'guards', name: 'Guards', one: 'Guards Tile',
+      front: { w: 560, h: 574, m: [
+        [1, 2, 23, 17, '7 and a coin', 'Cost: pay 7 Silver to the Main Supply to turn this tile over.'],
+        [1, 21, 21, 17, 'Tent with a 1, on green', 'Reward for turning it over: move the Tent 1 space.'],
+        [20, 22, 77, 72, '8 outlined squares', 'Storage spaces. Between turns the player may keep only one Resource on each, so 8 on this tile. Any extra go back to the Main Supply.'],
+        [2, 71, 17, 27, '2 black cubes', 'Starting Resources: this tile begins the game with 2 Cinders on its spaces.']] },
+      back: { w: 560, h: 574, m: [
+        [2, 2, 14, 18, 'Gold banner with a 2', VP2],
+        [53, 2, 45, 18, 'Sundial, arrow, Worker with a hand', 'When preparing for each Sabbath, the player may retrieve 1 Trader or Elder, and must then assign it as a Farmer or Labourer.']],
+        note: 'The storage spaces are gone: once turned over there is no limit on Resources.' },
+      others: { s: 'dev/guards-others', cap: 'The 4 Guards Tile fronts, and the back they all share', list: [
+        'Costs 7 Silver. Starts with 1 Wood and 1 Stone, and has 7 storage spaces.',
+        'Costs 7 Silver. Starts with 2 Cinders, and has 8 storage spaces. This is the tile explained above.',
+        'Costs 6 Silver. Starts with 1 Gold and 1 Stone.',
+        'Costs 6 Silver. Starts with 1 Wood and 1 Cinders.',
+        'Every one gives 1 Tent movement when turned over, and every back is the same.'],
+        src: 'Rulebook pages 23 and 37. The storage spaces of the two 6 Silver tiles are hidden in the rulebook\u2019s picture.' },
+      clar: ['The storage limit only applies between turns: at the end of every turn, other players\u2019 turns and the Sabbath included. During a turn a player may hold more.',
+        'The player chooses which extra Resources go back to the Main Supply.'], src: 'Rulebook: Guards Tiles Restriction' },
+    { id: 'labourers', name: 'Labourers', one: 'Labourers Tile', icon: 'labourers',
+      front: { w: 560, h: 358, m: [
+        [2, 4, 22, 25, '4 and a brown cube', 'Cost: pay 4 Wood to the Main Supply to turn this tile over.'],
+        [1, 33, 19, 28, 'Gold cube, on green', 'Reward for turning it over: gain 1 Gold.'],
+        [51, 20, 34, 25, '2 three-coloured cubes', 'First option for each Labourer: gain 2 Resources, each one ' + BASIC + '.'],
+        [45, 53, 40, 29, 'Three-coloured cube and 2 coins', 'Second option for each Labourer: gain 1 ' + BASIC + ', and 2 Silver.']] },
+      back: { w: 560, h: 358, m: [
+        [3, 4, 17, 33, 'Gold banner with a 2', VP2],
+        [46, 18, 38, 27, 'Gold cube and 2 coins', 'First option for each Labourer: gain 1 Gold and 2 Silver.'],
+        [38, 52, 46, 30, '2 three-coloured cubes and a coin', 'Second option for each Labourer: gain 2 Resources, each one ' + BASIC + ', and 1 Silver.']] },
+      others: { s: 'dev/labourers-others', cap: 'The 4 Labourers Tile fronts, and the back they all share', list: [
+        'Every front costs 4 Wood and has the same two options. Only the reward on the green bar differs:',
+        '1 Orange Blessing', '1 Purple Blessing', '1 Red Blessing', '1 Gold. This is the tile explained above.'],
+        src: 'Rulebook page 37' },
+      clar: ['Each Labourer chooses one of the two options for itself. Two Labourers may choose differently.',
+        'The three-coloured cube never means Gold.'], src: 'Rulebook: Prepare for Sabbath' },
+    { id: 'farmers', name: 'Farmers', one: 'Farmers Tile', icon: 'farmers',
+      front: { w: 390, h: 706, m: [
+        [5, 2, 40, 16, '5 and a black cube', 'Cost: pay 5 Cinders to the Main Supply to turn this tile over.'],
+        [48, 2, 48, 16, 'Bread and 2 coins, on green', 'Reward for turning it over: gain 1 Food and 2 Silver.'],
+        [13, 51, 77, 30, '2 coins, arrow, bread, with an endless loop', 'This tile\u2019s own ability: at any time, and as often as wanted, its player may spend 2 Silver as 1 Food.'],
+        [20, 83, 63, 15, 'Bread and 2 coins, on the scroll', 'Each Farmer produces 1 Food and 2 Silver.']] },
+      back: { w: 390, h: 706, m: [
+        [36, 1, 29, 18, 'Gold banner with a 2', VP2],
+        [14, 27, 76, 20, 'Sundial, arrow, bread', 'When preparing for each Sabbath, gain 1 Food. This comes whether or not any Farmer was assigned.'],
+        [13, 51, 77, 30, '2 coins, arrow, bread, with an endless loop', 'The same ability as on the front: spend 2 Silver as 1 Food at any time.'],
+        [20, 83, 63, 15, '2 bread and a coin, on the scroll', 'Each Farmer now produces 2 Food and 1 Silver.']] },
+      others: { s: 'dev/farmers-others', cap: 'Another Farmers Tile, front and turned over', list: [
+        'This one costs 5 Cinders and gives 1 Food when turned over. Each Farmer produces 2 Food on the front and 3 Food on the back.',
+        'Farmers Tiles differ a lot on both sides, and some also give Resources or Silver.',
+        'Turned over, every Farmers Tile gives 1 or 2 Food when preparing for each Sabbath.',
+        'The 2 Silver as 1 Food ability belongs to the tile explained above.'],
+        src: 'Rulebook pages 23 and 37. The rulebook does not picture the other two Farmers Tiles.' },
+      clar: ['Farmers produce at once, when they are assigned while preparing for the Sabbath.'], src: 'Rulebook: Prepare for Sabbath' },
+    { id: 'traders', name: 'Traders', one: 'Traders Tile', icon: 'traders',
+      front: { w: 343, h: 706, m: [
+        [4, 2, 44, 17, '4 and a white cube', 'Cost: pay 4 Stone to the Main Supply to turn this tile over.'],
+        [58, 2, 36, 17, 'White Worker, on green', 'Reward for turning it over: gain 1 Worker from the Main Supply.'],
+        [14, 21, 70, 19, '2 coins and bread', 'First Trader space: gain 2 Silver and 1 Food.'],
+        [14, 41, 60, 17, 'Three-coloured cube and bread', 'Second Trader space: gain 1 ' + BASIC + ', and 1 Food.'],
+        [10, 60, 80, 37, '2 empty rows', 'Third and fourth Trader spaces: nothing is printed here until the tile is turned over.']] },
+      back: { w: 343, h: 706, m: [
+        [34, 1, 32, 18, 'Gold banner with a 2', VP2],
+        [14, 21, 70, 19, '2 coins and bread', 'First Trader space: gain 2 Silver and 1 Food, as on the front.'],
+        [14, 41, 60, 17, 'Three-coloured cube and bread', 'Second Trader space: gain 1 ' + BASIC + ', and 1 Food, as on the front.'],
+        [14, 59, 34, 17, 'Gold cube', 'Third Trader space: gain 1 Gold. This row is the same on every Traders Tile.'],
+        [14, 78, 52, 18, 'Flame and black cube', 'Fourth Trader space: move 1 space on the Altar Track and gain 1 Cinders. This row is different on each Traders Tile.']] },
+      others: { s: 'dev/traders-others', cap: 'The front every Traders Tile shares, and the 4 backs', list: [
+        'Every front is the same. The backs differ only in the last row:',
+        'any 1 Blessing', 'move 1 space on the Altar Track and gain 1 Cinders. This is the tile explained above.',
+        '3 Banners of any colour. It works like an Elder, and an Elder may still be used in the same turn.', 'move the Tent 1 space'],
+        src: 'Rulebook page 37' },
+      clar: ['A player may use 1 Trader per turn, as well as their Main Action.',
+        'Each Trader space holds one Worker, and Traders stay until after the Sabbath.',
+        'A Trader placed before the tile was turned over stays where it is and gains nothing extra.'], src: 'Rulebook: Traders and Elders; Turn Over a Development Tile' },
+    { id: 'elders', name: 'Elders', one: 'Elders Tile', icon: 'elders',
+      front: { w: 343, h: 706, m: [
+        [4, 2, 44, 17, '3 and a gold cube', 'Cost: pay 3 Gold to the Main Supply to turn this tile over.'],
+        [56, 2, 38, 17, 'Worker with a hand, on green', 'Reward for turning it over: retrieve 1 Trader or Elder at once.'],
+        [16, 21, 34, 19, 'Blue banner with a 2', 'First Elder space: 2 Blue Banners.'],
+        [16, 40, 34, 18, 'Red banner with a 2', 'Second Elder space: 2 Red Banners.'],
+        [16, 58, 34, 18, 'Grey banner with a 3', 'Third Elder space: 3 Grey Banners.'],
+        [10, 78, 80, 19, 'An empty row', 'Fourth Elder space: nothing is printed here until the tile is turned over.']] },
+      back: { w: 343, h: 706, m: [
+        [34, 1, 32, 18, 'Gold banner with a 2', VP2],
+        [16, 21, 64, 19, 'Blue banner with a 3, and bread', 'First Elder space: 3 Blue Banners and 1 Food.'],
+        [16, 40, 66, 18, 'Red banner with a 3, and a coin', 'Second Elder space: 3 Red Banners and 1 Silver.'],
+        [16, 58, 34, 18, 'Grey banner with a 4', 'Third Elder space: 4 Grey Banners.'],
+        [16, 77, 68, 20, 'Three-coloured banner with a 2, and a black cube', 'Fourth Elder space: 2 Banners of any colour, and 1 Cinders.']] },
+      others: { s: 'dev/elders-others', cap: 'Two more Elders Tiles, each front and turned over', list: [
+        'Each Elders Tile has its own mix of Banners, often favouring one colour, and some add Cinders, Food or Silver.',
+        'Every one costs 3 Gold, lets the player retrieve 1 Trader or Elder when turned over, and gains a fourth row of Banners of any colour.'],
+        src: 'Rulebook page 37' },
+      clar: ['A player may use 1 Elder per turn. Its Banners count towards that turn\u2019s Main Action.',
+        'Each Elder space holds one Worker, and Elders stay until after the Sabbath.',
+        'An Elder placed before the tile was turned over stays where it is and gains nothing extra. For example, if its space changes from 2 Red Banners to 3 Red Banners and 1 Cinders, that Elder gains neither.'], src: 'Rulebook: Traders and Elders; Turn Over a Development Tile' }
+  ];
+
   var TILE_FILTERS = [
     { id: 'heroes', name: 'Heroes', wide: true, tiles: ['s1', 's2', 's3'] },
     { id: 'workers', name: 'Workers', tiles: ['g3', 'g4', 'w1', 'w2', 'w5', 'w12', 'w16', 'w17', 'pb2'] },
@@ -325,7 +428,7 @@
 
   var DATA = {
     PACKS: PACKS, TILES: TILES, SCROLL_ROWS: SCROLL_ROWS, SCROLL_TILE_W: SCROLL_TILE_W,
-    ALTAR: ALTAR, RESOURCES: RESOURCES, SUPPLY_EACH: SUPPLY_EACH, WALLS: WALLS, PLAYER_SETUP: PLAYER_SETUP,
+    ALTAR: ALTAR, DEV_TILES: DEV_TILES, RESOURCES: RESOURCES, SUPPLY_EACH: SUPPLY_EACH, WALLS: WALLS, PLAYER_SETUP: PLAYER_SETUP,
     BANNERS: BANNERS, CHARACTERS: CHARACTERS, CARD_SPOTS: CARD_SPOTS, TILE_FILTERS: TILE_FILTERS, WALL_CARDS: WALL_CARDS,
     SOURCES: { DESIGNER_BGG: DESIGNER_BGG, DESIGNER_DISCORD: DESIGNER_DISCORD, PLAYERS: PLAYERS, RULEBOOK: RULEBOOK, FOLLOWS: FOLLOWS }
   };

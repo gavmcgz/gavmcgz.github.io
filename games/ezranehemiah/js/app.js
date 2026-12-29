@@ -12,6 +12,9 @@
   // (A helper saved before that choice existed keeps the Solo Helper if it was set to 1-2 players.)
   if (state.solo === undefined) state.solo = state.players === '1-2';
   if (!state.solo && state.view === 'solo') state.view = 'home';
+  // The Promos page is gone: its tiles are under Scroll Tiles and its cards under Altar Cards.
+  if (state.view === 'promos') state.view = 'altars';
+  if (state.ref === 'promos') state.ref = 'altars';
 
   function load() {
     try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
@@ -92,10 +95,10 @@
       (has ? '<button type="button" class="btn btn--big" data-act="resume">Back to the current setup</button>' : '') +
       '</div>' + (state.solo ? '<div class="group"><h2>Solo Mode</h2>' +
       '<button type="button" class="btn btn--big" data-cat="solo">' + (window.EN_SOLO.hasGame() ? 'Continue the solo game' : 'Play the solo automa') + '</button></div>' : '') +
-      '<div class="group"><h2>Reference</h2><div class="refs">' +
-      '<button type="button" class="btn" data-ref="cards">Character Cards</button>' +
-      '<button type="button" class="btn" data-ref="walls">Wall Card benefits</button>' +
-      '<button type="button" class="btn" data-ref="tiles">All Scroll Tiles</button></div></div>' +
+      '<div class="group"><h2>Reference</h2>' + Object.keys(REF).map(function (g) {
+        return '<div class="refrow"><b>' + REF[g].name + '</b><div class="refs">' + REF[g].pages.map(function (p) {
+          return '<button type="button" class="btn" data-ref="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div></div>';
+      }).join('') + '</div>' +
       '<a class="sitelink" href="../../" target="_top">&larr; MyAutoma home</a></div>';
   }
 
@@ -124,10 +127,17 @@
       (state.solo ? '<button type="button" data-cat="solo"' + cur(cat === 'solo') + '>Solo Helper</button>' : '') + '</div>' +
       '<div class="steps subs">' + subs + '</div></div>';
   }
+  // Reference has two groups, each with its own pages.
+  var REF = {
+    cards: { name: 'Cards', pages: [['cards', 'Character Cards'], ['walls', 'Wall Cards'], ['altars', 'Altar Cards']] },
+    tiles: { name: 'Tiles', pages: [['tiles', 'Scroll Tiles'], ['dev', 'Development Tiles']] } };
+  function refGroup(view) { return Object.keys(REF).filter(function (g) { return REF[g].pages.some(function (p) { return p[0] === view; }); })[0]; }
   function refTop(title) {
-    var tab = function (id, label) { return '<button type="button" data-ref="' + id + '"' + (state.view === id ? ' aria-current="step"' : '') + '>' + label + '</button>'; };
-    return navHtml('ref', tab('cards', 'Cards') + tab('walls', 'Walls') + tab('tiles', 'Tiles') + tab('promos', 'Promos')) +
-      '<div class="stephead"><div class="txt"><div class="eyebrow">Reference</div><h1>' + title + '</h1></div></div>';
+    var g = refGroup(state.view), cur = function (on) { return on ? ' aria-current="step"' : ''; };
+    return navHtml('ref', Object.keys(REF).map(function (k) { return '<button type="button" data-ref-group="' + k + '"' + cur(k === g) + '>' + REF[k].name + '</button>'; }).join('')) +
+      '<div class="steps packtabs reftabs" role="group" aria-label="' + REF[g].name + '">' + REF[g].pages.map(function (p) {
+        return '<button type="button" data-ref="' + p[0] + '"' + cur(p[0] === state.view) + '>' + p[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="stephead"><div class="txt"><div class="eyebrow">Reference: ' + REF[g].name + '</div><h1>' + title + '</h1></div></div>';
   }
   function cardsHtml() {
     var c = D.CHARACTERS.filter(function (x) { return x.id === state.card; })[0] || D.CHARACTERS[0];
@@ -147,7 +157,7 @@
 
   // ---- Reference: Wall Cards ---------------------------------------------
   function wallsHtml() {
-    return '<div class="setup">' + refTop('Wall Card benefits') +
+    return '<div class="setup">' + refTop('Wall Cards') +
       '<p class="small muted">Each player has the same 12 Wall Cards. When you build a Wall you draw 3, place 1 on the board and gain its benefit straight away. ' +
       'One of the other two goes back on top of your pile and one on the bottom.</p>' +
       '<div class="wallgrid">' + D.WALL_CARDS.map(function (w) {
@@ -176,15 +186,57 @@
       }).join('') + '</div></div>';
   }
 
-  // ---- Reference: promos ------------------------------------------------
-  function promosHtml() {
-    var p = D.PACKS.filter(function (x) { return x.id === state.refPack; })[0] || D.PACKS[0];
-    return '<div class="setup">' + refTop('Promos') +
-      '<div class="steps packtabs" role="group" aria-label="Choose a promo">' + D.PACKS.map(function (x) {
-        return '<button type="button" data-pack-tab="' + x.id + '"' + (x === p ? ' aria-current="step"' : '') + '>' + esc(x.name) + '</button>';
+  // ---- Reference: Altar Cards -------------------------------------------
+  function altarName(a) { var same = D.ALTAR.filter(function (x) { return !x.pack === !a.pack; }); return (a.pack ? 'Promo side ' : 'Side ') + (same.indexOf(a) + 1); }
+  function altarsHtml() {
+    var a = D.ALTAR.filter(function (x) { return x.id === state.altarRef; })[0] || D.ALTAR[0];
+    var pack = a.pack ? D.PACKS.filter(function (p) { return p.id === a.pack; })[0] : null;
+    var cols = ['Behind Zechariah', 'Between the Prophets', 'Ahead of Haggai'];
+    return '<div class="setup">' + refTop('Altar Cards') +
+      '<p class="small muted">The game has 2 double-sided Altar Cards, and the Altar Card Promo adds 2 more: 8 sides in all. One side is used each game. ' +
+      'Pick a side to see where it puts the Prophets and what its Prophets\u2019 Judgment gives.</p>' +
+      '<div class="altarpick" role="group" aria-label="Choose an Altar Card side">' + D.ALTAR.map(function (x) {
+        return '<button type="button" data-altar-ref="' + x.id + '" aria-pressed="' + (x === a) + '"><img src="img/altar/' + x.id + '.webp" alt=""><span>' + altarName(x) + '</span></button>';
       }).join('') + '</div>' +
-      '<p class="small muted packhint">' + packHint(p) + '</p>' +
-      '<div class="packlist' + (p.id === 'c' ? ' packlist--altar' : '') + '">' + packItems(p.id, true) + '</div></div>';
+      '<div class="cardhelp cardhelp--altar"><div class="bigcard bigcard--wide"><img src="img/altar/' + a.id + '.webp" alt="Altar Card, ' + altarName(a) + '"></div>' +
+      '<div class="notes">' +
+      '<div class="note"><div class="note-head"><b>Where the Prophets stand</b></div>' +
+      '<span class="p">The numbers on the two red flags are Altar Track spaces. The top numbers are for Round 1, the middle for Round 2 and the bottom for Round 3.</span>' +
+      '<table class="ptable"><tr><th></th><th>Zechariah</th><th>Haggai</th></tr>' + a.flags.map(function (f, i) {
+        return '<tr><th>Round ' + (i + 1) + '</th><td>Space ' + f[0] + '</td><td>Space ' + f[1] + '</td></tr>'; }).join('') + '</table>' +
+      '<span class="p">The Prophets are placed at setup and move on after each Sabbath.</span></div>' +
+      '<div class="note"><div class="note-head"><b>Prophets\u2019 Judgment</b></div>' +
+      '<span class="p">When preparing for each Sabbath, every player resolves one space of the card: the row for the current Round, in the column for where their Altar Marker is.</span>' +
+      '<div class="jtable"><span></span>' + cols.map(function (c) { return '<span class="jh"><span>' + c + '</span></span>'; }).join('') + a.rows.map(function (row, i) {
+        return '<span class="jh jh--row"><span>Round ' + (i + 1) + '</span></span>' + row.map(function (c) {
+          return '<span class="jcell jcell--' + (c.charAt(0) === '-' ? 'bad' : 'good') + '"><span>' + esc(c.slice(1)) + '</span></span>'; }).join(''); }).join('') + '</div>' +
+      '<span class="p jkey"><i class="jdot jdot--good"></i>Reward <i class="jdot jdot--bad"></i>Penalty</span>' +
+      judgmentNotes(a).map(function (t) { return '<span class="p">' + esc(t) + '</span>'; }).join('') + '</div>' +
+      (pack ? '<div class="note"><div class="note-head"><b>' + esc(pack.name) + '</b></div><span class="p">' + packHint(pack) + '</span></div>' : '') +
+      '</div></div></div>';
+  }
+
+  // ---- Reference: Development Tiles -------------------------------------
+  // One side of a tile: its picture with numbered boxes, and beside it what each box holds and means.
+  function devSide(t, side, title) {
+    var f = t[side];
+    return '<div class="devside' + (f.w > f.h * 1.2 ? ' devside--wide' : '') + (f.w > f.h * 0.9 ? ' devside--stack' : '') + '"><h3>' + title + '</h3><div class="devfig"><span class="pic-wrap" style="--ar:' + (f.w / f.h).toFixed(3) + '"><img src="img/dev/' + t.id + '-' + side + '.webp" alt="' + t.one + ', ' + title.toLowerCase() + '">' +
+      f.m.map(function (k, i) { return '<span class="mk" style="left:' + k[0] + '%;top:' + k[1] + '%;width:' + k[2] + '%;height:' + k[3] + '%"><b>' + (i + 1) + '</b></span>'; }).join('') + '</span>' +
+      '<ol class="mk-list devlist">' + f.m.map(function (k, i) { return '<li><b>' + (i + 1) + '</b><span><i>' + esc(k[4]) + '</i>' + esc(k[5]) + '</span></li>'; }).join('') +
+      (f.note ? '<li class="devnote"><span>' + esc(f.note) + '</span></li>' : '') + '</ol></div></div>';
+  }
+  function devHtml() {
+    var t = D.DEV_TILES.filter(function (x) { return x.id === state.dev; })[0] || D.DEV_TILES[0], o = t.others;
+    return '<div class="setup">' + refTop('Development Tiles') +
+      '<p class="small muted">Each player has 5 Development Tiles on their Player Board, one of each type. A player may pay the cost at the top-left of a tile to turn it over to its better side. Pick a type to see what every spot on it means.</p>' +
+      '<div class="chips chips--dev" role="group" aria-label="Choose a type">' + D.DEV_TILES.map(function (x) {
+        return '<button type="button" data-dev="' + x.id + '" aria-pressed="' + (x === t) + '">' + (x.icon ? '<img src="img/icons/' + x.icon + '.webp" alt="">' : '') + '<span>' + x.name + '</span></button>'; }).join('') + '</div>' +
+      '<div class="devbody">' + devSide(t, 'front', 'Front') + devSide(t, 'back', 'Turned over') +
+      '<div class="note devothers"><div class="note-head"><b>The other ' + t.name + ' Tiles</b></div>' +
+      '<img src="img/' + o.s + '.webp" alt="" loading="lazy"><span class="p devcap">' + esc(o.cap) + '</span>' +
+      '<ul>' + o.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><span class="src">' + esc(o.src) + '</span></div>' +
+      '<div class="note"><div class="note-head"><b>Clarifications</b></div><ul>' + t.clar.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><span class="src">' + esc(t.src) + '</span></div>' +
+      '</div></div>';
   }
 
   // ---- Setup -------------------------------------------------------------
@@ -342,12 +394,15 @@
       '<div class="face face--back" aria-hidden="true">' + judgmentHtml(side, foot) + '</div></div></div>';
   }
 
-  // The back of the flipped Altar Card: what each of its nine spaces means.
-  function judgmentHtml(side, withFoot) {
-    var all = side.rows.join(' ');
-    var foot = [];
+  function judgmentNotes(side) {
+    var all = side.rows.join(' '), foot = [];
     if (/Lose \d Food/.test(all)) foot.push('For each Food you cannot lose, lose 2VP instead.');
     if (/Retrieve/.test(all)) foot.push('A retrieved Trader or Elder must be assigned straight away as a Farmer or Labourer.');
+    return foot;
+  }
+  // The back of the flipped Altar Card: what each of its nine spaces means.
+  function judgmentHtml(side, withFoot) {
+    var foot = judgmentNotes(side);
     return '<div class="jgrid">' + side.rows.map(function (row) {
       return row.map(function (c) { return '<span class="jcell jcell--' + (c.charAt(0) === '-' ? 'bad' : 'good') + '">' + esc(c.slice(1)) + '</span>'; }).join('');
     }).join('') + '</div>' + (!withFoot ? '' :
@@ -373,7 +428,7 @@
     // Remember where a zoomed board was scrolled to, so a redraw keeps the same view.
     // (state.pan is kept up to date by the board's scroll listener, so it also survives a visit to another section.)
     var keep = state.zoomed && state.pan != null ? state.pan : null;
-    app.innerHTML = state.view === 'home' ? homeHtml() : state.view === 'cards' ? cardsHtml() : state.view === 'walls' ? wallsHtml() : state.view === 'tiles' ? tilesHtml() : state.view === 'promos' ? promosHtml() : state.view === 'solo' ? window.EN_SOLO.html() : setupHtml();
+    app.innerHTML = state.view === 'home' ? homeHtml() : state.view === 'cards' ? cardsHtml() : state.view === 'walls' ? wallsHtml() : state.view === 'tiles' ? tilesHtml() : state.view === 'altars' ? altarsHtml() : state.view === 'dev' ? devHtml() : state.view === 'solo' ? window.EN_SOLO.html() : setupHtml();
     document.getElementById('dlg-promos-body').innerHTML = packsHtml();
     layoutBoard(false, keep);
     var sc = document.getElementById('board-scroll');
@@ -474,12 +529,17 @@
     }
     if (d.players) { state.solo = d.players === 'solo'; state.players = d.players === 'solo' || d.players === '2' ? '1-2' : d.players; save(); render(); return; }
     if (d.packInfo) { showPack(d.packInfo); return; }
-    if (d.packTab) { state.refPack = d.packTab; save(); render(); return; }
+    if (d.altarRef) { state.altarRef = d.altarRef; save(); render(); return; }
+    if (d.dev) { state.dev = d.dev; save(); render(); return; }
+    if (d.refGroup) {
+      if (d.refGroup === refGroup(state.view)) return;
+      leaveSection(); state.ref = state.view = (state.refLast || {})[d.refGroup] || REF[d.refGroup].pages[0][0]; save(); render(); window.scrollTo(0, 0); return;
+    }
     if (d.tile) { showTile(d.tile); return; }
     if (d.spotHelp) { showSpotHelp(d.spotHelp); return; }
     if (d.step) { state.step = d.step; state.zoomed = false; state.pan = null; save(); render(); window.scrollTo(0, 0); return; }
     if (d.pan) { pan(+d.pan); return; }
-    if (d.ref) { leaveSection(); state.ref = state.view = d.ref; save(); render(); window.scrollTo(0, 0); return; }
+    if (d.ref) { leaveSection(); state.ref = state.view = d.ref; state.refLast = state.refLast || {}; state.refLast[refGroup(d.ref)] = d.ref; save(); render(); window.scrollTo(0, 0); return; }
     if (d.cat) {
       if (d.cat === section()) return;
       leaveSection();
