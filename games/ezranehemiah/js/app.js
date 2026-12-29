@@ -225,6 +225,13 @@
       '<ol class="mk-list devlist">' + f.m.map(function (k, i) { return '<li><b>' + (i + 1) + '</b><span><i>' + esc(k[4]) + '</i>' + esc(k[5]) + '</span></li>'; }).join('') +
       (f.note ? '<li class="devnote"><span>' + esc(f.note) + '</span></li>' : '') + '</ol></div></div>';
   }
+  // {silver}, {W} and so on in a line are drawn with the helper's own icons, so they stay sharp at any size.
+  var DEV_ICON = { silver: ['silver', 'Silver'], food: ['food', 'Food'], tent: ['tent', 'Tent'], altar: ['altar', 'Altar Track'], banners: ['banners', 'Banners'], blessings: ['blessings', 'Blessing'],
+    orange: ['blessing-orange', 'Orange Blessing'], purple: ['blessing-purple', 'Purple Blessing'], red: ['blessing-red', 'Red Blessing'] };
+  function devIcons(text) {
+    return esc(text).replace(/\{(\w+)\}/g, function (m, k) {
+      return D.RESOURCES[k] ? cube(k) : '<img class="devico" src="img/icons/' + DEV_ICON[k][0] + '.webp" alt="' + DEV_ICON[k][1] + '" title="' + DEV_ICON[k][1] + '">'; });
+  }
   function devHtml() {
     var t = D.DEV_TILES.filter(function (x) { return x.id === state.dev; })[0] || D.DEV_TILES[0], o = t.others;
     return '<div class="setup">' + refTop('Development Tiles') +
@@ -232,8 +239,10 @@
       '<div class="chips chips--dev" role="group" aria-label="Choose a type">' + D.DEV_TILES.map(function (x) {
         return '<button type="button" data-dev="' + x.id + '" aria-pressed="' + (x === t) + '">' + (x.icon ? '<img src="img/icons/' + x.icon + '.webp" alt="">' : '') + '<span>' + x.name + '</span></button>'; }).join('') + '</div>' +
       '<div class="devbody">' + devSide(t, 'front', 'Front') + devSide(t, 'back', 'Turned over') +
-      '<div class="note devothers"><div class="note-head"><b>The other ' + t.name + ' Tiles</b></div>' +
-      '<img src="img/' + o.s + '.webp" alt="" loading="lazy"><span class="p devcap">' + esc(o.cap) + '</span>' +
+      '<div class="note devothers"><div class="note-head"><b>' + (o.cards.length ? 'All the ' + t.name + ' Tiles in the rulebook' : 'The other ' + t.name + ' Tiles') + '</b></div>' +
+      (o.cards.length ? '<div class="devcards">' + o.cards.map(function (c, i) {
+        return '<div class="devcard' + (c.here ? ' is-here' : '') + '"><b>Tile ' + (i + 1) + (c.here ? '<small>explained above</small>' : '') + '</b>' + c.lines.map(function (l) {
+          return '<span class="devline"><i>' + esc(l[0]) + '</i><span>' + devIcons(l[1]) + '</span></span>'; }).join('') + '</div>'; }).join('') + '</div>' : '') +
       '<ul>' + o.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><span class="src">' + esc(o.src) + '</span></div>' +
       '<div class="note"><div class="note-head"><b>Clarifications</b></div><ul>' + t.clar.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><span class="src">' + esc(t.src) + '</span></div>' +
       '</div></div>';
