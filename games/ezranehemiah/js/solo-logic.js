@@ -6,6 +6,7 @@
 (function (root) {
   'use strict';
   var D = (typeof module !== 'undefined' && module.exports) ? require('./solo-data.js') : root.EN_SOLO_DATA;
+  var SETUP = (typeof module !== 'undefined' && module.exports) ? require('./logic.js') : root.EN_LOGIC;   // for the seeded random numbers
 
   function shuffle(list, rnd) {
     var a = list.slice();
@@ -23,16 +24,20 @@
   // altar: the id of the Altar Card side in play (it says where the Prophets stand each Round), if known.
   // heroes: the Heroes on the bottom row of Scroll Tiles, left to right, if known.
   // corners: who has a Gatekeeper on each corner Gate, { sheep: 'you' or 'opp', ... }, if known.
-  function newGame(side, rnd, altar, heroes, corners) {
+  // seed: the 8-character solo seed, if the game has one. Then every shuffle comes from the seed, never from rnd,
+  // and the helper says which Wall Card the automa draws instead of asking.
+  function seeded(seed, what) { return SETUP.rng(seed.slice(1) + '|' + what); }
+  function newGame(side, rnd, altar, heroes, corners, seed) {
     rnd = rnd || Math.random;
     var s = D.SIDES[side].start;
-    return { side: side, round: 1, turn: 0, phase: 'turn', first: 'opp',
-      focusDeck: shuffle(Object.keys(D.FOCUS), rnd), focusDiscard: [], schemeDeck: shuffle(Object.keys(D.SCHEME), rnd), schemeDiscard: [],
+    return { side: side, round: 1, turn: 0, phase: 'turn', first: 'opp', seed: seed || null, deals: 0,
+      focusDeck: shuffle(Object.keys(D.FOCUS), seed ? seeded(seed, 'focus0') : rnd), focusDiscard: [],
+      schemeDeck: shuffle(Object.keys(D.SCHEME), seed ? seeded(seed, 'scheme0') : rnd), schemeDiscard: [],
       focus: null, scheme: null,
       workers: s.workers, silver: s.silver, gold: s.gold, vp: D.START_VP,
       levites: D.START_LEVITES, gatekeepers: D.START_GATEKEEPERS, scribes: [], torah: freshTorah(), temple: freshTemple(), altarCard: altar || null,
       bless: { orange: 0, purple: 0, red: 0 }, altar: 0, tent: 0,
-      wallPile: shuffle(D.WALL_CARDS.map(function (w) { return w.id; }), rnd), walls: [],
+      wallPile: shuffle(D.WALL_CARDS.map(function (w) { return w.id; }), seed ? seeded(seed, 'walls') : rnd), walls: [],
       gates: { fish: null, water: null, valley: null, dung: null },   // null = not known to be built, 'opp', 'you'
       heroes: [], heroAt: heroes ? heroes.slice() : [null, null, null], corners: corners || null, templeFull: false, log: [] };
   }
@@ -314,12 +319,17 @@
     clearSpace(c, n, true);
     g.gold -= D.WALL_COST;
     // The human draws the top card of the automa's shuffled, facedown pile and says which one it is.
-    var card = wallCard(c.ask({ id: 'wallCard', help: 'wall', text: 'Draw the top Wall Card of the automa\u2019s facedown pile. Which card is it?',
+    // In a game with a seed the pile's order comes from the seed, so the helper names the card.
+    var card = g.seed ? wallCard(g.wallPile[0]) : wallCard(c.ask({ id: 'wallCard', help: 'wall', text: 'Draw the top Wall Card of the automa\u2019s facedown pile. Which card is it?',
       options: g.wallPile.slice().sort(function (a, b) { return +a.slice(1) - +b.slice(1); }).map(function (id) {
         return { v: id, label: wallCard(id).text.replace(/\.$/, ''), img: 'walls/' + id }; }) }));
     g.wallPile.splice(g.wallPile.indexOf(card.id), 1);
     g.walls.push(card.id);
     var drawn = 'uild the Wall Card just drawn there: \u201c' + card.text.replace(/\.$/, '') + '\u201d (' + card.vp + 'VP in the corner).';
+    if (g.seed) {
+      drawn = 'uild this Wall Card there: \u201c' + card.text.replace(/\.$/, '') + '\u201d (' + card.vp + 'VP in the corner).';
+      c.say('The seed decides the automa\u2019s Wall Card. Find this card in the automa\u2019s pile: \u201c' + card.text.replace(/\.$/, '') + '\u201d (' + card.vp + 'VP in the corner).', 'wall', 'note', true);
+    }
     c.say('Pay 3 Gold to the Main Supply and b' + drawn, 'wall', 'do', 'B' + drawn);
     reward(c, D.WALL_REWARDS[card.id], 'Wall Card: ');
     var ids = D.GATE_RING.filter(function (id) { return !D.GATES[id].neutral; });
@@ -668,7 +678,7 @@
 
   // ---- Session: the game, what is in progress, and the undo history ------
   var TITLES = { prepare: 'Prepare for Sabbath', sabbath: 'Sabbath', after: 'After Sabbath', final: 'End game scoring' };
-  function newSession(side, rnd, altar, heroes, corners) { return { g: newGame(side, rnd, altar, heroes, corners), pending: null, last: null, history: [] }; }
+  function newSession(side, rnd, altar, heroes, corners, seed) { return { g: newGame(side, rnd, altar, heroes, corners, seed), pending: null, last: null, history: [] }; }
 
   // Start an action. kind: 'turn', one of the phase names, or a "your turn" event.
   function start(S, kind, rnd) {
@@ -687,8 +697,9 @@
     var g = res.g;
     if (p.kind === 'after') {
       rnd = rnd || Math.random;
-      g.focusDeck = shuffle(Object.keys(D.FOCUS), rnd); g.focusDiscard = [];
-      g.schemeDeck = shuffle(Object.keys(D.SCHEME), rnd); g.schemeDiscard = [];
+      g.deals = (g.deals || 0) + 1;   // which reshuffle this is, so a seeded game shuffles the same way every time
+      g.focusDeck = shuffle(Object.keys(D.FOCUS), g.seed ? seeded(g.seed, 'focus' + g.deals) : rnd); g.focusDiscard = [];
+      g.schemeDeck = shuffle(Object.keys(D.SCHEME), g.seed ? seeded(g.seed, 'scheme' + g.deals) : rnd); g.schemeDiscard = [];
     }
     g.log.push({ title: res.title, focus: p.kind === 'turn' ? g.focus : null, scheme: p.kind === 'turn' ? g.scheme : null,
       rows: res.rows, steps: res.steps.map(function (s) { return { t: s.t, kind: s.kind, sec: s.sec, b: s.b }; }) });

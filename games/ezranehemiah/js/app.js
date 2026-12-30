@@ -4,7 +4,9 @@
   var D = window.EN_DATA, L = window.EN_LOGIC;
   var KEY = 'en-setup-v1';
   var app = document.getElementById('app');
-  var STEPS = [['rubble', 'Rubble'], ['scrolls', 'Scroll tiles'], ['altar', 'Altar Card']];
+  var STEPS3 = [['rubble', 'Rubble'], ['scrolls', 'Scroll tiles'], ['altar', 'Altar Card']];
+  // A solo setup has a fourth step: the human's own Development Tiles.
+  function steps() { return state.solo ? STEPS3.concat([['dev', 'Development Tiles']]) : STEPS3; }
 
   var state = load() || { players: '4', promos: { a: false, b: false, c: false }, view: 'home', step: 'rubble',
     zoomed: false, rubble: null, scrolls: null, altar: null, stale: false };
@@ -15,6 +17,9 @@
   // The Promos page is gone: its tiles are under Scroll Tiles and its cards under Altar Cards.
   if (state.view === 'promos') state.view = 'altars';
   if (state.ref === 'promos') state.ref = 'altars';
+  // state.dev used to hold the type showing on the Development Tiles reference page; that is state.devRef now.
+  if (typeof state.dev === 'string') { state.devRef = state.dev; state.dev = null; }
+  if (!state.solo && state.step === 'dev') state.step = 'rubble';
 
   function load() {
     try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
@@ -24,17 +29,24 @@
   }
   // A shared link (#s=code) replaces the setup with the one it carries.
   function takeLink() {
+    var sm = /^#seed=([\w-]+)/.exec(location.hash);
+    if (sm) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* keep the address as it is */ }
+      if (!L.parseSeed(sm[1])) return false;
+      useSeed(L.parseSeed(sm[1]).seed); state.view = 'setup'; state.step = 'rubble'; state.zoomed = false; state.pan = null; state.only = null; save();
+      return true;
+    }
     var m = /^#s=([\w-]+)/.exec(location.hash), got = m && L.decodeSetup(m[1]);
     if (!m) return false;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* keep the address as it is */ }
     if (!got) return false;
-    state.players = got.players; if (got.players !== '1-2') state.solo = false; state.rubble = got.rubble; state.scrolls = got.scrolls; state.altar = got.altar;
+    state.players = got.players; if (got.players !== '1-2') state.solo = false; state.rubble = got.rubble; state.scrolls = got.scrolls; state.altar = got.altar; state.seed = null; state.dev = null;
     state.stale = false; state.view = 'setup'; state.step = 'rubble'; state.zoomed = false; state.pan = null; state.only = null;
     save();
     return true;
   }
   function shareUrl() {
-    return location.href.split('#')[0] + '#s=' + L.encodeSetup(state);
+    return location.href.split('#')[0] + (seed() ? '#seed=' + L.showSeed(state.seed) : '#s=' + L.encodeSetup(state));
   }
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
@@ -42,7 +54,22 @@
   function pct(n) { return (n * 100).toFixed(3) + '%'; }
 
   // ---- Drawing -----------------------------------------------------------
+  // ---- Solo seed ---------------------------------------------------------
+  // The seed of the solo setup on screen, if it has one.
+  function seed() { return state.solo && state.seed ? state.seed : null; }
+  function soloSide() { return window.EN_SOLO ? window.EN_SOLO.side() : 'A'; }
+  // Lay out everything the seed stands for: Rubble, Scroll Tiles, Altar Card, Development Tiles, promo packs, Solo Board side.
+  function useSeed(code) {
+    var s = L.seedSetup(code);
+    state.seed = code; state.solo = true; state.players = '1-2'; state.promos = s.promos;
+    state.rubble = s.rubble; state.scrolls = s.scrolls; state.altar = s.altar; state.dev = s.dev; state.stale = false;
+    if (window.EN_SOLO) window.EN_SOLO.setSide(s.side);
+  }
+  // The promo packs or the Solo Board side changed: same seed, new first character.
+  function reseed() { if (seed()) useSeed(L.reflagSeed(state.seed, state.promos, soloSide())); }
   function drawAll() {
+    if (state.solo) { useSeed(L.newSeed(state.promos, soloSide())); return; }
+    state.seed = null; state.dev = null;
     state.rubble = L.drawRubble(state.players);
     state.scrolls = L.drawScrolls(state.promos);
     state.altar = L.drawAltar(state.promos);
@@ -52,6 +79,7 @@
   // and flag the rest so the user can choose to draw again.
   function promosChanged() {
     var ok = function (pack) { return !pack || state.promos[pack]; };
+    if (seed()) { reseed(); save(); render(); return; }
     if (state.scrolls) {
       var bad = state.scrolls.some(function (row) { return row.some(function (id) { return !ok(D.TILES[id].pack); }); });
       if (bad) state.scrolls = L.drawScrolls(state.promos); else state.stale = true;
@@ -94,7 +122,8 @@
       '<button type="button" class="btn btn--primary btn--big" data-act="new">' + (has ? 'New setup' : 'Start setup') + '</button>' +
       (has ? '<button type="button" class="btn btn--big" data-act="resume">Back to the current setup</button>' : '') +
       '</div>' + (state.solo ? '<div class="group"><h2>Solo Mode</h2>' +
-      '<button type="button" class="btn btn--big" data-cat="solo">' + (window.EN_SOLO.hasGame() ? 'Continue the solo game' : 'Play the solo automa') + '</button></div>' : '') +
+      '<button type="button" class="btn btn--big" data-cat="solo">' + (window.EN_SOLO.hasGame() ? 'Continue the solo game' : 'Play the solo automa') + '</button>' +
+      '<div class="seedhome">' + seedHtml() + '</div></div>' : '') +
       '<div class="group"><h2>Reference</h2>' + Object.keys(REF).map(function (g) {
         return '<div class="refrow"><b>' + REF[g].name + '</b><div class="refs">' + REF[g].pages.map(function (p) {
           return '<button type="button" class="btn" data-ref="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div></div>';
@@ -226,7 +255,7 @@
       (f.note ? '<li class="devnote"><span>' + esc(f.note) + '</span></li>' : '') + '</ol></div></div>';
   }
   function devHtml() {
-    var t = D.DEV_TILES.filter(function (x) { return x.id === state.dev; })[0] || D.DEV_TILES[0], o = t.others;
+    var t = D.DEV_TILES.filter(function (x) { return x.id === state.devRef; })[0] || D.DEV_TILES[0], o = t.others;
     return '<div class="setup">' + refTop('Development Tiles') +
       '<p class="small muted">Each player has 5 Development Tiles on their Player Board, one of each type. A player may pay the cost at the top-left of a tile to turn it over to its better side. Pick a type to see what every spot on it means.</p>' +
       '<div class="chips chips--dev" role="group" aria-label="Choose a type">' + D.DEV_TILES.map(function (x) {
@@ -357,7 +386,7 @@
     var supply = '<div class="supply"><h3>Main Supply after setup</h3><div class="supply-row">' + ['S', 'W', 'G', 'C'].map(function (k) {
       return '<span>' + cube(k) + '<span class="nm">' + D.RESOURCES[k].name + '</span><b>' + (D.SUPPLY_EACH + r.leftover[k]) + '</b></span>'; }).join('') + '</div></div>';
     return stepHead('Rubble on the walls', '',
-        zoomBtn() + '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>' + shareBtn() +
+        zoomBtn() + redrawBtn() + shareBtn() +
         (r.players === '3' ? hintN : ''),
         ' tools--row') + hints +
       // The rubble board always uses the clean view: cubes on the printed spaces, thin outlines, no labels.
@@ -373,7 +402,7 @@
     }).join('') + '</div>';
     return stepHead('Scroll tiles',
         'Place each tile faceup on the matching space of the board. Tap a tile to see what it does.',
-        zoomBtn() + '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>' + shareBtn()) +
+        zoomBtn() + redrawBtn() + shareBtn()) +
       staleHtml() + boardHtml(stage);
   }
 
@@ -381,7 +410,7 @@
     var side = D.ALTAR.filter(function (a) { return a.id === state.altar; })[0];
     return stepHead('Altar Card',
         'Place this side faceup below the Altar and return the other Altar Card to the box.',
-        '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>' + shareBtn()) +
+        redrawBtn() + shareBtn()) +
       staleHtml() +
       '<div class="altar">' + altarCardHtml(side, 'The chosen Altar Card side', true) + '</div>';
   }
@@ -412,16 +441,60 @@
     return state.stale ? '<div class="notice"><span>Your promos changed. Draw the scroll tiles and Altar Card again to mix the new ones in.</span>' +
       '<button type="button" class="btn" data-act="redraw-promo">Draw both again</button></div>' : '';
   }
+  // With a seed, one part cannot be drawn again on its own: a new seed draws everything.
+  function redrawBtn() { return seed() ? '' : '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>'; }
+  // The seed of this solo setup, with its buttons. Shown above every solo setup step, on the home page and in the Solo Helper.
+  function seedHtml() {
+    var has = seed();
+    return '<div class="seedbar">' + (has ? '<span class="seedlabel">Seed</span><b class="seedcode">' + L.showSeed(has) + '</b>' +
+      '<button type="button" class="btn" data-act="seed-copy" data-seed="' + L.showSeed(has) + '">Copy</button>' : '<span class="seedlabel">No seed yet</span>') +
+      '<button type="button" class="btn" data-act="seed-enter">Enter a seed</button>' +
+      '<button type="button" class="btn btn--dark" data-act="seed-new">New seed</button></div>';
+  }
+  function devStepHtml() {
+    var d = state.dev;
+    return stepHead('Development Tiles', 'The human takes these 5 tiles, undeveloped side faceup, and returns the rest to the box. The automa uses none.', '') +
+      (!d ? '<div class="notice"><span>This setup was drawn before seeds existed, so it has no Development Tiles. A new seed draws everything again.</span></div>' :
+      '<div class="devpick">' + D.DEV_TILES.map(function (t) {
+        var n = d[t.id], pick = D.DEV_SETUP[t.id][n];
+        return '<div class="note devpick-row"><div class="note-head">' + (t.icon ? '<img class="devpick-ico" src="img/icons/' + t.icon + '.webp" alt="">' : '') + '<b>' + t.name + ' Tile</b></div>' +
+          (pick.unknown || pick.nopic ? '' : '<img class="devpick-img' + (pick.back ? ' devpick-img--tall' : '') + '" src="img/dev/pick/' + t.id + '-' + (n + 1) + '.webp" alt="" loading="lazy">') +
+          '<p>' + esc(pick.how) + '</p>' + (pick.back ? '<p class="small muted">Then place it front side up.</p>' : '') + '</div>';
+      }).join('') + '</div>');
+  }
   function stepHead(title, text, tools, toolsCls) {
-    var n = STEPS.map(function (s) { return s[0]; }).indexOf(state.step) + 1;
-    return '<div class="stephead"><div class="txt"><div class="eyebrow">Step ' + n + ' of 3</div><h1>' + title + '</h1>' +
+    var all = steps(), n = all.map(function (s) { return s[0]; }).indexOf(state.step) + 1;
+    return '<div class="stephead"><div class="txt"><div class="eyebrow">Step ' + n + ' of ' + all.length + '</div><h1>' + title + '</h1>' +
       (text ? '<p class="small muted">' + esc(text) + '</p>' : '') + '</div><div class="tools' + (toolsCls || '') + '">' + tools + '</div></div>';
   }
   function setupHtml() {
-    var body = state.step === 'rubble' ? rubbleHtml() : state.step === 'scrolls' ? scrollsHtml() : altarHtml();
-    return '<div class="setup">' + navHtml('setup', STEPS.map(function (s, i) {
+    var body = state.step === 'rubble' ? rubbleHtml() : state.step === 'scrolls' ? scrollsHtml() : state.step === 'dev' && state.solo ? devStepHtml() : altarHtml();
+    return '<div class="setup">' + navHtml('setup', steps().map(function (s, i) {
       return '<button type="button" data-step="' + s[0] + '"' + (state.step === s[0] ? ' aria-current="step"' : '') + '>' + (i + 1) + '. ' + s[1] + '</button>';
-    }).join('')) + body + '</div>';
+    }).join('')) + (state.solo ? seedHtml() : '') + body + '</div>';
+  }
+  // ---- Seed pop-up and copying -------------------------------------------
+  function showSeedEntry() {
+    var box = document.getElementById('dlg-seed-box');
+    box.value = ''; document.getElementById('dlg-seed-err').hidden = true;
+    document.getElementById('dlg-seed').showModal(); box.focus();
+  }
+  function takeSeed() {
+    var got = L.parseSeed(document.getElementById('dlg-seed-box').value);
+    if (!got) { document.getElementById('dlg-seed-err').hidden = false; return; }
+    document.getElementById('dlg-seed').close();
+    useSeed(got.seed); state.view = 'setup'; state.step = 'rubble'; state.zoomed = false; state.pan = null; state.only = null;
+    save(); render(); window.scrollTo(0, 0);
+  }
+  function copyText(text, b) {
+    var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1600); };
+    var old = function () {
+      var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { if (document.execCommand('copy')) done(); } catch (e) { /* nothing more to try */ }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, old); else old();
   }
 
   function render() {
@@ -527,10 +600,10 @@
       bw.querySelectorAll('.keybtn').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.only === state.only); });
       return;
     }
-    if (d.players) { state.solo = d.players === 'solo'; state.players = d.players === 'solo' || d.players === '2' ? '1-2' : d.players; save(); render(); return; }
+    if (d.players) { if (state.step === 'dev') state.step = 'rubble'; state.solo = d.players === 'solo'; state.players = d.players === 'solo' || d.players === '2' ? '1-2' : d.players; save(); render(); return; }
     if (d.packInfo) { showPack(d.packInfo); return; }
     if (d.altarRef) { state.altarRef = d.altarRef; save(); render(); return; }
-    if (d.dev) { state.dev = d.dev; save(); render(); return; }
+    if (d.dev) { state.devRef = d.dev; save(); render(); return; }
     if (d.refGroup) {
       if (d.refGroup === refGroup(state.view)) return;
       leaveSection(); state.ref = state.view = (state.refLast || {})[d.refGroup] || REF[d.refGroup].pages[0][0]; save(); render(); window.scrollTo(0, 0); return;
@@ -550,6 +623,10 @@
     if (d.filter) { state.filter = state.filter === d.filter ? null : d.filter; save(); render(); return; }
     if (d.altar) { state.altar = d.altar; save(); render(); return; }
     switch (d.act) {
+      case 'seed-copy': copyText(d.seed, t); return;
+      case 'seed-enter': showSeedEntry(); return;
+      case 'seed-use': takeSeed(); return;
+      case 'seed-new': useSeed(L.newSeed(state.promos, soloSide())); if (state.view === 'home') { state.view = 'setup'; state.step = 'rubble'; } break;
       case 'new': drawAll(); state.view = 'setup'; state.step = 'rubble'; state.zoomed = false; state.pan = null; break;
       case 'resume': state.view = 'setup'; break;
       case 'home': leaveSection(); state.view = 'home'; break;
@@ -563,6 +640,7 @@
         return;
       case 'zoom-in': case 'zoom-out': state.zoomed = d.act === 'zoom-in'; state.pan = null; save(); layoutBoard(true); return;
       case 'redraw':
+        if (seed()) return;
         if (state.step === 'rubble') state.rubble = L.drawRubble(state.rubble.players);
         else if (state.step === 'scrolls') state.scrolls = L.drawScrolls(state.promos);
         else state.altar = L.drawAltar(state.promos);
@@ -585,6 +663,7 @@
   window.addEventListener('resize', function () { layoutBoard(false); });
   // What the Solo Mode section (solo.js) borrows from this file.
   window.EN_APP = { esc: esc, rich: rich, clarHtml: clarHtml, navHtml: navHtml, render: render,
+    seed: seed, seedHtml: seedHtml, reseed: function () { reseed(); save(); },
     altar: function () { return state.altar; },      // the Altar Card side drawn in Setup, if any
     // The Stone Scroll Tiles (the Heroes) drawn in Setup, left to right, if any.
     heroes: function () { return state.scrolls ? state.scrolls[D.SCROLL_ROWS.map(function (r) { return r.type; }).indexOf('stone')] : null; } };

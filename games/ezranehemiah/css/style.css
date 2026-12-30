@@ -1209,3 +1209,25 @@ button.tt:not(:disabled):hover { background: #F6E9C8; }
 .jtable .jh { font-size: 12px; line-height: 1.15; overflow-wrap: anywhere; }
 .altarpick img { height: auto; aspect-ratio: 792 / 508; flex: none; }
 .jtable .jh { overflow-wrap: normal; }
+
+/* ---- Solo seed ---- */
+.seedbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 2px 0 10px; }
+.seedbar .seedlabel { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.seedbar .seedcode { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 19px; letter-spacing: .06em; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: #FFFDF6; user-select: all; }
+.seedbar .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.seedhome { margin-top: 10px; }
+.solo-panel--seed .seedbar { margin: 4px 0 6px; }
+.seedline { display: flex; align-items: center; gap: 8px; margin: -4px 0 8px; }
+.seedline b { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 15px; letter-spacing: .05em; color: var(--ink); }
+.seedline .btn { min-height: 30px; padding: 0 10px; font-size: 13px; }
+#dlg-seed-box { text-align: center; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 20px; letter-spacing: .08em; text-transform: uppercase; min-height: 46px; }
+.seed-err { color: #9A2A1E; font-weight: 600; }
+.altarpick--fixed { display: block; }
+.devpick { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 10px; width: 100%; }
+.devpick-row { flex: 0 1 230px; }
+@media (max-width: 560px) { .devpick-row { flex-basis: 100%; } }
+.devpick-row { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.devpick-row .note-head { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+.devpick-ico { height: 30px; width: auto; border-radius: 6px; }
+.devpick-img { display: block; align-self: center; max-width: 100%; max-height: 230px; width: auto; height: auto; border-radius: 8px; box-shadow: 0 2px 6px rgba(60, 40, 15, .3); }
+.devpick-row p { margin: 0; font-size: 15px; line-height: 1.4; }

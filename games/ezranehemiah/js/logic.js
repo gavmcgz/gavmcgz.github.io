@@ -112,7 +112,57 @@
     return { players: players, rubble: { players: players, spaces: spaces, leftover: left }, scrolls: scrolls, altar: altar.id };
   }
 
-  var LOGIC = { shuffle: shuffle, drawRubble: drawRubble, drawScrolls: drawScrolls, drawAltar: drawAltar,
+  // ---- Seed ---------------------------------------------------------------
+  // A solo seed is 8 characters. The first holds the choices that change what can be drawn (the promo packs owned and
+  // the Solo Board side); the other 7 are random. Everything random in a solo game is worked out from those 7, each
+  // part from its own stream of numbers, so the same seed always gives the same game on any device.
+  var B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';   // no I, L, O or U, which are easy to misread
+  // A stream of random numbers that always comes out the same for the same text.
+  function rng(text) {
+    var h = 1779033703 ^ text.length, i;
+    for (i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+    var a = function () { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^= h >>> 16) >>> 0; }();
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function seedFlags(promos, side) { return (promos.a ? 1 : 0) + (promos.b ? 2 : 0) + (promos.c ? 4 : 0) + (side === 'B' ? 8 : 0); }
+  function newSeed(promos, side, rnd) {
+    rnd = rnd || Math.random;
+    var out = B32.charAt(seedFlags(promos, side));
+    for (var i = 0; i < 7; i++) out += B32.charAt(Math.floor(rnd() * 32));
+    return out;
+  }
+  // The same seed with other promo packs or the other Solo Board side.
+  function reflagSeed(seed, promos, side) { return B32.charAt(seedFlags(promos, side)) + seed.slice(1); }
+  // What someone typed or pasted, as { seed, promos, side }, or null when it is not a seed.
+  function parseSeed(text) {
+    var t = String(text || '').toUpperCase().replace(/[IL]/g, '1').replace(/O/g, '0').replace(/[^0-9A-Z]/g, '');
+    if (t.length !== 8) return null;
+    for (var i = 0; i < 8; i++) if (B32.indexOf(t.charAt(i)) < 0) return null;
+    var f = B32.indexOf(t.charAt(0));
+    if (f > 15) return null;
+    return { seed: t, promos: { a: !!(f & 1), b: !!(f & 2), c: !!(f & 4) }, side: f & 8 ? 'B' : 'A' };
+  }
+  function showSeed(seed) { return seed.slice(0, 4) + '-' + seed.slice(4); }
+  // One random Development Tile of each type, as its number in D.DEV_SETUP.
+  function drawDev(rnd) {
+    rnd = rnd || Math.random;
+    var out = {};
+    Object.keys(D.DEV_SETUP).forEach(function (type) { out[type] = Math.floor(rnd() * D.DEV_SETUP[type].length); });
+    return out;
+  }
+  // The whole solo setup a seed stands for.
+  function seedSetup(seed) {
+    var p = parseSeed(seed), key = p.seed.slice(1);
+    return { players: '1-2', promos: p.promos, side: p.side, rubble: drawRubble('1-2', rng(key + '|rubble')), scrolls: drawScrolls(p.promos, rng(key + '|scrolls')),
+      altar: drawAltar(p.promos, rng(key + '|altar')), dev: drawDev(rng(key + '|dev')) };
+  }
+
+  var LOGIC = { shuffle: shuffle, rng: rng, newSeed: newSeed, reflagSeed: reflagSeed, parseSeed: parseSeed, showSeed: showSeed, drawDev: drawDev, seedSetup: seedSetup, drawRubble: drawRubble, drawScrolls: drawScrolls, drawAltar: drawAltar,
     tilePool: tilePool, altarPool: altarPool, encodeSetup: encodeSetup, decodeSetup: decodeSetup };
   if (typeof module !== 'undefined' && module.exports) module.exports = LOGIC;
   else root.EN_LOGIC = LOGIC;

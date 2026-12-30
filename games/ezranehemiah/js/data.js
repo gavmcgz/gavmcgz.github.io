@@ -353,6 +353,36 @@
         'An Elder placed before the tile was turned over stays where it is and gains nothing extra. For example, if its space changes from 2 Red Banners to 3 Red Banners and 1 Cinders, that Elder gains neither.'], src: 'Rulebook: Traders and Elders; Turn Over a Development Tile' }
   ];
 
+  // The 4 tiles of each type, as told apart on the table (solo setup draws one of each). how: what to look for.
+  // side: which face shows it. Rulebook pages 23 and 37; a tile the rulebook does not picture says so.
+  var DEV_SETUP = {
+    guards: [
+      { how: 'Costs 7 Silver and shows 1 Wood and 1 Stone at its bottom-left.' },
+      { how: 'Costs 7 Silver and shows 2 Cinders at its bottom-left.' },
+      { how: 'Costs 6 Silver and shows 1 Gold and 1 Stone at its bottom-left.' },
+      { how: 'Costs 6 Silver and shows 1 Wood and 1 Cinders at its bottom-left.' }],
+    labourers: [
+      { how: 'An Orange Blessing on its green bar.' },
+      { how: 'A Purple Blessing on its green bar.' },
+      { how: 'A Red Blessing on its green bar.' },
+      { how: 'A Gold cube on its green bar.' }],
+    farmers: [
+      { how: 'Food and 2 Silver on its green bar, and 2 Silver, an arrow and Food in the middle.' },
+      { how: 'Only Food on its green bar, and 2 Food on its scroll at the bottom.', nopic: true },
+      { how: 'One of the two Farmers Tiles the rulebook does not picture: not the tile with Food and 2 Silver on its green bar, and not the tile with only Food there. The helper cannot tell those two apart, so take either.', unknown: true },
+      { how: 'One of the two Farmers Tiles the rulebook does not picture: not the tile with Food and 2 Silver on its green bar, and not the tile with only Food there. The helper cannot tell those two apart, so take either.', unknown: true }],
+    traders: [
+      { how: 'Every front is the same, so look at the back: its last row shows a Blessing jar of three colours.', back: true },
+      { how: 'Every front is the same, so look at the back: its last row shows a flame and a Cinders cube.', back: true },
+      { how: 'Every front is the same, so look at the back: its last row shows a Banner of three colours with a 3.', back: true },
+      { how: 'Every front is the same, so look at the back: its last row shows a Tent.', back: true }],
+    elders: [
+      { how: 'Front: 2 Blue, 2 Red and 3 Grey, with nothing beside the Banners.' },
+      { how: 'Front: 2 Blue, 3 Red and 2 Grey, with nothing beside the Banners.' },
+      { how: 'Front: 2 Blue, 2 Red and 2 Grey, with Silver, Food and Cinders beside them.' },
+      { how: 'The Elders Tile the rulebook does not picture. Its front is none of these: 2 Blue, 2 Red and 3 Grey; 2 Blue, 3 Red and 2 Grey; 2 of each with Silver, Food and Cinders beside them.', unknown: true }]
+  };
+
   var TILE_FILTERS = [
     { id: 'heroes', name: 'Heroes', wide: true, tiles: ['s1', 's2', 's3'] },
     { id: 'workers', name: 'Workers', tiles: ['g3', 'g4', 'w1', 'w2', 'w5', 'w12', 'w16', 'w17', 'pb2'] },
@@ -431,7 +461,7 @@
 
   var DATA = {
     PACKS: PACKS, TILES: TILES, SCROLL_ROWS: SCROLL_ROWS, SCROLL_TILE_W: SCROLL_TILE_W,
-    ALTAR: ALTAR, DEV_TILES: DEV_TILES, RESOURCES: RESOURCES, SUPPLY_EACH: SUPPLY_EACH, WALLS: WALLS, PLAYER_SETUP: PLAYER_SETUP,
+    ALTAR: ALTAR, DEV_TILES: DEV_TILES, DEV_SETUP: DEV_SETUP, RESOURCES: RESOURCES, SUPPLY_EACH: SUPPLY_EACH, WALLS: WALLS, PLAYER_SETUP: PLAYER_SETUP,
     BANNERS: BANNERS, CHARACTERS: CHARACTERS, CARD_SPOTS: CARD_SPOTS, TILE_FILTERS: TILE_FILTERS, WALL_CARDS: WALL_CARDS,
     SOURCES: { DESIGNER_BGG: DESIGNER_BGG, DESIGNER_DISCORD: DESIGNER_DISCORD, PLAYERS: PLAYERS, RULEBOOK: RULEBOOK, FOLLOWS: FOLLOWS }
   };
