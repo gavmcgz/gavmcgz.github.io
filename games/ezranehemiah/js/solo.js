@@ -226,16 +226,16 @@
   function wallSrc(id, who) { return 'walls/' + colourOf(who) + '/' + id; }
   // Character Cards in a row, numbered in order.
   function charOf(id) { return D.CHARACTERS.filter(function (x) { return x.id === id; })[0]; }
-  function stripHtml(ids) {
+  function stripHtml(ids, plain) {
     return '<div class="cardstrip">' + ids.map(function (id, i) {
-      return '<span class="cs"><img src="img/cards/' + id + '.webp" alt="' + (i + 1) + ': ' + charOf(id).name + '"><b>' + (i + 1) + '</b></span>'; }).join('') + '</div>';
+      return '<span class="cs"><img src="img/cards/' + id + '.webp" alt="' + (plain ? '' : (i + 1) + ': ') + charOf(id).name + '">' + (plain ? '' : '<b>' + (i + 1) + '</b>') + '</span>'; }).join('') + '</div>';
   }
   function picOf(s) { return s.grid ? gridHtml(s.grid.t, false, s.grid.mark, s.grid.move) : s.temple ? templeHtml(s.temple.t, false, s.temple.marks) : ''; }
   // noPic: the step's picture is drawn elsewhere (beside the steps that follow it).
   function stepLi(s, withHelp, noPic) {
     return '<li class="step step--' + s.kind + '">' + (s.hero ? '<img class="step-thumb" src="img/tiles/' + D.HEROES[s.hero].tile + '.webp" alt="">' : '') + '<span class="t">' + fmt(words(s)) + '</span>' + (withHelp ? helpBtn(s.help) : '') + '</li>' +
       (s.wall ? '<li class="step step--grid step--pic"><img class="wallpic" src="img/' + wallSrc(s.wall, s.kind === 'you' ? 'you' : 'opp') + '.webp" alt=""></li>' : '') +
-      (s.cards ? '<li class="step step--grid step--pic">' + stripHtml(s.cards) + '</li>' : '') + (s.altar ? '<li class="step step--grid step--altar">' + altarHtml(s.altar) + '</li>' : '') + (noPic ? '' :
+      (s.cards ? '<li class="step step--grid step--pic">' + stripHtml(s.cards, s.plain) + '</li>' : '') + (s.altar ? '<li class="step step--grid step--altar">' + altarHtml(s.altar) + '</li>' : '') + (noPic ? '' :
       (s.grid ? '<li class="step step--grid">' + gridHtml(s.grid.t, false, s.grid.mark, s.grid.move) + '</li>' : '') +
       (s.temple ? '<li class="step step--grid">' + templeHtml(s.temple.t, false, s.temple.marks) + '</li>' : ''));
   }
@@ -411,7 +411,10 @@
   }
   // fin: the human has finished the turn. Only then is the Character Card to draw shown, so it cannot sway the turn.
   function humanHtml(fin) {
-    if (fin) return '<div class="solo-panel" id="solo-human"><div class="note-head"><div class="eyebrow">Human turn finished</div>' + helpBtn('yours') + '</div>' + drawHtml() + '</div>';
+    if (fin) return '<div class="solo-panel" id="solo-human"><div class="note-head"><div class="eyebrow">Human turn finished</div>' + helpBtn('yours') + '</div>' +
+      '<p class="hplay-q">Which Character Card did the human play this turn?</p><div class="hplay">' + L.humanHand(store.S.g).map(function (id) {
+        return '<button type="button" class="opt hplay-c" data-solo-played="' + id + '" aria-pressed="' + (store.hplayed === id) + '"><img src="img/cards/' + id + '.webp" alt=""><span>' + charOf(id).name + '</span></button>';
+      }).join('') + '</div>' + drawHtml() + '</div>';
     return '<div class="solo-panel" id="solo-human"><div class="note-head"><div class="eyebrow">Human turn</div>' + helpBtn('yours') + '</div>' +
       '<p class="small muted">Take the human\u2019s turn on the table. If any of these happened, tap it so the automa gets what it is owed.</p>' + yoursHtml() + '</div>';
   }
@@ -432,6 +435,8 @@
     var human = !p && store.human === turnKey(g);
     // With seed-drawn human cards the turn is finished first, and only then is the card to draw shown.
     var fin = human && !!g.hc && store.hdone === turnKey(g), ask = human && !!g.hc && !fin;
+    // The card the human played must be picked before the game moves on.
+    var need = fin && L.humanHand(g).indexOf(store.hplayed) < 0;
     var top = '';
     if (p) {
       // Questions are asked in a pop-up (see syncQ); the action is shown here once every answer is in.
@@ -439,7 +444,8 @@
     } else {
       // Between automa turns comes the human's turn: a step for logging what the human did that affects the automa.
       var wasEvent = !!last && EVENTS.indexOf(last.kind) >= 0;
-      var owed = !human && g.phase !== 'over' && ((!!last && last.kind === 'turn') || (g.phase === 'turn' && g.turn === 0 && g.first === 'you'));
+      // (When the human took the first turn of the Round, the automa's 6th turn ends it: no human turn follows.)
+      var owed = !human && g.phase !== 'over' && ((!!last && last.kind === 'turn' && !(g.first === 'you' && g.turn >= D.TURNS)) || (g.phase === 'turn' && g.turn === 0 && g.first === 'you'));
       var show = last && (!human || wasEvent), was = show && S.history.length ? JSON.parse(S.history[S.history.length - 1]) : null;
       top = show && was ? '' : human ? '' : statusHtml(g);
       body = (show ? '<div class="solo-panel solo-result">' +
@@ -449,7 +455,7 @@
         '<div class="solo-actions">' +
         (owed ? '<button type="button" class="btn btn--primary btn--big" data-solo="human">Next human turn</button>'
           : ask ? '<button type="button" class="btn btn--primary btn--big" data-solo="hdone">Finished human turn</button>'
-          : n ? '<button type="button" class="btn btn--primary btn--big" data-solo="go">' + esc(n.label) + '</button>'
+          : n ? '<button type="button" class="btn btn--primary btn--big" data-solo="go"' + (need ? ' disabled' : '') + '>' + esc(n.label) + '</button>'
             : '<button type="button" class="btn btn--primary btn--big" data-solo="tab-new">New solo game</button>') +
         '<button type="button" class="btn btn--big" data-solo="undo"' + (S.history.length || fin ? '' : ' disabled') + '>Undo</button></div>';
     }
@@ -682,6 +688,7 @@
       A().render(); return true;
     }
     if (d.soloColour) { var wc = d.soloColour.split('-'); setColour(wc[0], wc[1]); save(); A().render(); return true; }
+    if (d.soloPlayed) { store.hplayed = d.soloPlayed; done(false); return true; }
     if (d.soloEvent) { document.getElementById('dlg-tile').close(); L.start(S, d.soloEvent); store.tab = 'play'; done(); return true; }
     switch (d.solo) {
       case 'shofar': showShofar(); return true;
@@ -719,8 +726,13 @@
         return true;
       case 'tab-play': case 'tab-new':
         store.tab = d.solo.slice(4); okNew = false; done(false); window.scrollTo(0, 0); return true;
-      case 'hdone': store.hdone = turnKey(S.g); done(false); return true;
-      case 'go': store.hdone = null; L.start(S, L.next(S).kind); done(); if (!S.pending) window.scrollTo(0, 0); return true;
+      case 'hdone': store.hdone = turnKey(S.g); store.hplayed = null; done(false); return true;
+      case 'go':
+        // After a finished human turn, the card played and the cards drawn are recorded with the next action.
+        var played = S.g.hc && store.hdone === turnKey(S.g) ? store.hplayed : null;
+        if (S.g.hc && store.hdone === turnKey(S.g) && L.humanHand(S.g).indexOf(played) < 0) return true;
+        store.hdone = null; store.hplayed = null;
+        L.start(S, L.next(S).kind, null, played ? function (g) { L.humanPlay(g, played); } : null); done(); if (!S.pending) window.scrollTo(0, 0); return true;
       case 'tiles': L.answer(S, tiles || S.pending.res.question.grid); done(); return true;
       case 'templeok': L.answer(S, temple || S.pending.res.question.temple); done(); return true;
       case 'ticks': L.answer(S, picked.slice()); done(); return true;

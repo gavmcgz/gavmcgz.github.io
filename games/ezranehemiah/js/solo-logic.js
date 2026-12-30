@@ -33,28 +33,47 @@
     var ch = shuffle(D.CHARACTERS.map(function (x) { return x.id; }), seeded(seed, 'hchars0'));
     return { hand: ch.slice(0, 4), pile: ch.slice(4), walls: shuffle(D.WALL_CARDS.map(function (w) { return w.id; }), seeded(seed, 'hwalls')) };
   }
-  // Which of the human's turns of this Round is in progress or just taken, from 0. -1 before the first.
-  function humanIdx(g) { return g.first === 'opp' ? g.turn - 1 : g.turn; }
-  // The human's Character Cards through this Round, up to and including human turn `upto`: each turn 1 card is played
-  // and the hand is filled again from the Draw Pile, to 4 cards, or to 5 from the turn the human took the Scroll Tile
-  // that makes the hand 1 larger (g.hc.bigAt). Returns the cards drawn at the end of that turn and the hand's size after it.
-  function humanDraws(g, upto) {
-    var hc = g.hc, h = hc.hand, pos = 0, out = [];
-    for (var t = 0; t <= upto; t++) {
+  // The human's Character Cards, when the seed draws them (g.hc): pile = the Draw Pile, top card first; hand = the cards
+  // in hand; board = the cards played this Round; tucked = the cards under the Player Aid; big = the hand holds 5, not 4.
+  // A game saved before the helper kept track of the hand only counted it (hand was a number). hcOf brings such a game
+  // up to date: it cannot tell the hand from the played cards, so it keeps them together (loose), with their count in n,
+  // until the next After Sabbath asks which are in hand.
+  function hcOf(g) {
+    var hc = g.hc;
+    if (!hc || typeof hc.hand !== 'number') return hc;
+    var done = g.phase === 'turn' ? Math.max(0, g.first === 'opp' ? g.turn - 1 : g.turn) : g.phase === 'prepare' && g.first === 'opp' ? D.TURNS - 1 : D.TURNS;
+    var h = hc.hand, pos = 0;
+    for (var t = 0; t < done; t++) {
       h -= 1;
-      var size = hc.big && t >= hc.bigAt ? 5 : 4, d = Math.max(0, Math.min(size - h, hc.pile.length - pos));
-      out = hc.pile.slice(pos, pos + d); pos += d; h += d;
+      var d = Math.max(0, Math.min((hc.big && t >= hc.bigAt ? 5 : 4) - h, hc.pile.length - pos));
+      pos += d; h += d;
     }
-    return { cards: out, hand: h };
+    var pile = hc.pile.slice(pos);
+    g.hc = { pile: pile, hand: D.CHARACTERS.map(function (x) { return x.id; }).filter(function (id) { return pile.indexOf(id) < 0 && hc.tucked.indexOf(id) < 0; }),
+      board: [], tucked: hc.tucked, big: !!hc.big, bigTile: !!hc.bigTile, loose: true, n: Math.max(0, h) };
+    return g.hc;
   }
-  // The Character Cards the human draws at the end of the human turn in progress (none when the Draw Pile has run out).
-  function humanDraw(g) { return g.hc && humanIdx(g) >= 0 ? humanDraws(g, humanIdx(g)).cards : []; }
+  // The Character Cards the human draws once this turn's card is played: enough to fill the hand again, if the Draw Pile has them.
+  function humanDraw(g) {
+    var hc = hcOf(g);
+    if (!hc) return [];
+    var n = hc.loose ? hc.n : hc.hand.length;
+    return hc.pile.slice(0, Math.max(0, Math.min((hc.big ? 5 : 4) - (n - 1), hc.pile.length)));
+  }
+  // The cards the human could have played this turn.
+  function humanHand(g) { var hc = hcOf(g); return hc ? hc.hand.slice() : []; }
+  // The human played this card and drew.
+  function humanPlay(g, id) {
+    var hc = hcOf(g), d = humanDraw(g);
+    hc.hand = hc.hand.filter(function (x) { return x !== id; }).concat(d); hc.board.push(id); hc.pile = hc.pile.slice(d.length);
+    if (hc.loose) hc.n = hc.n - 1 + d.length;
+  }
   function charName(id) { return D.CHARACTERS.filter(function (x) { return x.id === id; })[0].name; }
   // human: the seed draws the human's Character Cards and Wall Cards too (g.hc, g.hw). human.w18: the Scroll Tile that
   // makes a hand 1 larger is in this setup, so the human may take it.
   function newGame(side, rnd, altar, heroes, corners, seed, human) {
     var g = newGame0(side, rnd, altar, heroes, corners, seed);
-    if (seed && human) { var h = humanCards(seed); g.hc = { pile: h.pile, hand: 4, tucked: [], big: false, bigAt: null, bigTile: !!human.w18 }; g.hw = h.walls; g.hwBuilt = []; }
+    if (seed && human) { var h = humanCards(seed); g.hc = { pile: h.pile, hand: h.hand, board: [], tucked: [], big: false, bigTile: !!human.w18 }; g.hw = h.walls; g.hwBuilt = []; }
     return g;
   }
   function newGame0(side, rnd, altar, heroes, corners, seed) {
@@ -666,25 +685,32 @@
       : 'The Shofar passes to the automa, who takes the first turn of Round ' + (g.round + 1) + '.', 'after', 'do', true);
     c.say('The automa\u2019s Focus and Scheme Cards are shuffled again.', 'after', 'note');
     if (g.hc) {
-      // The human's new Draw Pile: the played Character Cards that were not tucked, in an order the seed decides.
-      // The helper is told what was tucked and what is still in hand; the rest are the cards to stack.
-      var hc = g.hc, all = D.CHARACTERS.map(function (x) { return x.id; }), nT = g.round === 1 ? 1 : 2;
+      // The human's new Draw Pile: the Character Cards played this Round that were not tucked. The seed decides its order,
+      // and the helper keeps that order to itself: the human must not know which cards are coming.
+      var hc = hcOf(g), all = D.CHARACTERS.map(function (x) { return x.id; });
       var opt = function (id) { return { v: all.indexOf(id), label: charName(id), img: 'cards/' + id, tall: true }; };
       var ids = function (list) { return list.slice().sort(function (a, b) { return a - b; }).map(function (i) { return all[i]; }); };
-      var tucked = hc.tucked.concat(ids(c.ask({ id: 'hTuck', help: 'after', multi: true, count: nT,
+      var inAll = function (list) { return all.filter(function (id) { return list.indexOf(id) >= 0; }); };
+      var can = inAll(hc.loose ? hc.hand.concat(hc.board) : hc.board), nT = Math.min(g.round === 1 ? 1 : 2, can.length);
+      var now = nT ? ids(c.ask({ id: 'hTuck', help: 'after', multi: true, count: nT,
         text: nT === 1 ? 'Which Character Card did the human tuck under the Player Aid at this Sabbath?' : 'Which 2 Character Cards did the human tuck under the Player Aid at this Sabbath?',
-        note: 'Tucked cards stay out of the new Draw Pile.', options: all.filter(function (id) { return hc.tucked.indexOf(id) < 0; }).map(opt) })));
-      var rest = all.filter(function (id) { return tucked.indexOf(id) < 0; }), hn = Math.min(humanDraws(g, D.TURNS - 1).hand, rest.length);
-      var inHand = hn ? ids(c.ask({ id: 'hHand', help: 'after', multi: true, count: hn, text: 'Which ' + plural(hn, 'Character Card') + (hn === 1 ? ' is' : ' are') + ' in the human\u2019s hand?',
-        note: 'Cards in hand stay there.', options: rest.map(opt) })) : [];
-      var pile = shuffle(rest.filter(function (id) { return inHand.indexOf(id) < 0; }), seeded(g.seed, 'hchars' + g.round));
-      if (pile.length) {
-        c.say('The seed decides the human\u2019s new Draw Pile. Do not shuffle: stack these Character Cards facedown, top card first: ' + pile.map(charName).join(', ') + '.', 'after', 'you');
-        c.steps[c.steps.length - 1].cards = pile;
+        note: hc.loose ? 'Tucked cards stay out of the new Draw Pile.' : 'These are the cards the human played this Round. Tucked cards stay out of the new Draw Pile.', options: can.map(opt) })) : [];
+      var left = can.filter(function (id) { return now.indexOf(id) < 0; }), hand = hc.hand.slice(), board = left;
+      if (hc.loose) {
+        var hn = Math.min(hc.n, left.length);
+        hand = hn ? ids(c.ask({ id: 'hHand', help: 'after', multi: true, count: hn, text: 'Which ' + plural(hn, 'Character Card') + (hn === 1 ? ' is' : ' are') + ' in the human\u2019s hand?',
+          note: 'Cards in hand stay there.', options: left.map(opt) })) : [];
+        board = left.filter(function (id) { return hand.indexOf(id) < 0; });
       }
-      var d = Math.max(0, Math.min((hc.big ? 5 : 4) - hn, pile.length));
-      if (d) c.say('The human draws the top ' + (d === 1 ? 'card' : d + ' cards') + ' to hand: the ' + pile.slice(0, d).map(charName).join(' and the ') + '.', 'after', 'you');
-      g.hc = { pile: pile.slice(d), hand: hn + d, tucked: tucked, big: hc.big, bigAt: hc.big ? -1 : null, bigTile: hc.bigTile };
+      var pile = hc.pile.concat(shuffle(board, seeded(g.seed, 'hchars' + g.round)));
+      if (board.length) c.say('The human makes a new Draw Pile from the ' + plural(board.length, 'played Character Card') + ' that ' + (board.length === 1 ? 'was' : 'were') +
+        ' not tucked, in any order. The helper shows which card to draw after each human turn.', 'after', 'you');
+      var d = Math.max(0, Math.min((hc.big ? 5 : 4) - hand.length, pile.length));
+      if (d) {
+        c.say('The human draws to hand, as the seed decides: the ' + pile.slice(0, d).map(charName).join(' and the ') + '.', 'after', 'you');
+        var st = c.steps[c.steps.length - 1]; st.cards = pile.slice(0, d); st.plain = true;
+      }
+      g.hc = { pile: pile.slice(d), hand: hand.concat(pile.slice(0, d)), board: [], tucked: hc.tucked.concat(now), big: hc.big, bigTile: hc.bigTile };
     }
     g.round += 1; g.turn = 0; g.phase = 'turn'; g.focus = g.scheme = null;
   };
@@ -757,9 +783,9 @@
   SCRIPTS.hBig = function (c) {
     var g = c.g;
     c.title = 'The human\u2019s hand is 1 card larger';
-    g.hc.big = true; g.hc.bigAt = Math.max(0, humanIdx(g));
+    hcOf(g).big = true;
     var n = humanDraw(g).length;
-    c.say('The human\u2019s hand size is now 5 Character Cards. ' + (n ? 'At the end of this turn the human draws ' + plural(n, 'card') + '.' : 'The human\u2019s Draw Pile has no card left to draw this Round.'), 'yours', 'you');
+    c.say('The human\u2019s hand size is now 5 Character Cards. ' + (n ? 'When this turn is finished the human draws ' + plural(n, 'card') + '.' : 'The human\u2019s Draw Pile has no card left to draw this Round.'), 'yours', 'you');
   };
 
   // ---- Session: the game, what is in progress, and the undo history ------
@@ -767,8 +793,10 @@
   function newSession(side, rnd, altar, heroes, corners, seed, human) { return { g: newGame(side, rnd, altar, heroes, corners, seed, human), pending: null, last: null, history: [] }; }
 
   // Start an action. kind: 'turn', one of the phase names, or a "your turn" event.
-  function start(S, kind, rnd) {
+  // pre: a change to make to the game first, as part of this action (so Undo takes both back together).
+  function start(S, kind, rnd, pre) {
     var base = clone(S.g);
+    if (pre) pre(base);
     if (kind === 'turn') {
       base.focus = base.focusDeck.shift(); base.focusDiscard.push(base.focus);
       base.scheme = base.schemeDeck.shift(); base.schemeDiscard.push(base.scheme);
@@ -788,7 +816,7 @@
       g.schemeDeck = shuffle(Object.keys(D.SCHEME), g.seed ? seeded(g.seed, 'scheme' + g.deals) : rnd); g.schemeDiscard = [];
     }
     g.log.push({ title: res.title, focus: p.kind === 'turn' ? g.focus : null, scheme: p.kind === 'turn' ? g.scheme : null,
-      rows: res.rows, steps: res.steps.map(function (s) { var o = { t: s.t, kind: s.kind, sec: s.sec, b: s.b }; if (s.wall) o.wall = s.wall; if (s.cards) o.cards = s.cards; return o; }) });
+      rows: res.rows, steps: res.steps.map(function (s) { var o = { t: s.t, kind: s.kind, sec: s.sec, b: s.b }; if (s.wall) o.wall = s.wall; if (s.cards) o.cards = s.cards; if (s.plain) o.plain = true; return o; }) });
     S.history.push(JSON.stringify(S.g));
     if (S.history.length > 80) S.history.shift();
     S.last = { kind: p.kind, title: res.title, steps: res.steps, rows: res.rows, focus: p.kind === 'turn' ? g.focus : null, scheme: p.kind === 'turn' ? g.scheme : null };
@@ -817,7 +845,7 @@
   }
 
   var LOGIC = { shuffle: shuffle, newGame: newGame, newSession: newSession, run: run, start: start, resume: advance, answer: answer, back: back, undo: undo, next: next,
-    mainWorkers: mainWorkers, pickOption: pickOption, gateOrder: gateOrder, dirWords: dirWords, rewardText: rewardText, wallCard: wallCard, gateIds: gateIds, humanCards: humanCards, humanDraw: humanDraw,
+    mainWorkers: mainWorkers, pickOption: pickOption, gateOrder: gateOrder, dirWords: dirWords, rewardText: rewardText, wallCard: wallCard, gateIds: gateIds, humanCards: humanCards, humanDraw: humanDraw, humanHand: humanHand, humanPlay: humanPlay,
     freshTemple: freshTemple, templeSpace: templeSpace, freshTorah: freshTorah, reachable: reachable, branchPath: branchPath, bumpWhite: bumpWhite };
   if (typeof module !== 'undefined' && module.exports) module.exports = LOGIC;
   else root.EN_SOLO_LOGIC = LOGIC;
