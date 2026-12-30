@@ -449,7 +449,13 @@
     return '<div class="seedbar">' + (has ? '<span class="seedlabel">Seed</span><b class="seedcode">' + L.showSeed(has) + '</b>' +
       '<button type="button" class="btn" data-act="seed-copy" data-seed="' + L.showSeed(has) + '">Copy</button>' : '<span class="seedlabel">No seed yet</span>') +
       '<button type="button" class="btn" data-act="seed-enter">Enter a seed</button>' +
-      '<button type="button" class="btn btn--dark" data-act="seed-new">New seed</button></div>';
+      '<button type="button" class="btn btn--dark" data-act="seed-new">New seed</button></div>' + seedWarnHtml();
+  }
+  // A seed drawn with promos ticked can only be set up by someone who owns those promos.
+  function seedWarnHtml() {
+    var names = !seed() ? [] : D.PACKS.filter(function (p) { return state.promos[p.id]; }).map(function (p) { return p.name; });
+    return names.length ? '<p class="seedwarn"><b>This seed uses promos:</b> ' + names.map(esc).join(', ') + '. Anyone without ' + (names.length > 1 ? 'them' : 'it') +
+      ' may not have the components to play this seed.</p>' : '';
   }
   function devStepHtml() {
     var d = state.dev;
