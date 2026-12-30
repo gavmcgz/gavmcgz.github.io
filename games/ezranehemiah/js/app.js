@@ -33,7 +33,7 @@
     if (sm) {
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* keep the address as it is */ }
       if (!L.parseSeed(sm[1])) return false;
-      useSeed(L.parseSeed(sm[1]).seed); state.view = 'setup'; state.step = 'rubble'; state.zoomed = false; state.pan = null; state.only = null; save();
+      useSeed(L.parseSeed(sm[1]).seed); state.seedRandom = false; window.EN_SOLO.showNew(); state.view = 'solo'; save();
       return true;
     }
     var m = /^#s=([\w-]+)/.exec(location.hash), got = m && L.decodeSetup(m[1]);
@@ -119,11 +119,11 @@
       '<div class="group"><h2>Promos you own</h2>' + packsHtml() +
       '</div>' +
       '<div class="spacer"></div><div class="actions">' +
-      '<button type="button" class="btn btn--primary btn--big" data-act="new">' + (has ? 'New setup' : 'Start setup') + '</button>' +
-      (has ? '<button type="button" class="btn btn--big" data-act="resume">Back to the current setup</button>' : '') +
-      '</div>' + (state.solo ? '<div class="group"><h2>Solo Mode</h2>' +
-      '<button type="button" class="btn btn--big" data-cat="solo">' + (window.EN_SOLO.hasGame() ? 'Continue the solo game' : 'Play the solo automa') + '</button>' +
-      '<div class="seedhome">' + seedHtml() + '</div></div>' : '') +
+      (state.solo ? '<button type="button" class="btn btn--primary btn--big" data-act="solo-new">New solo game</button>' +
+        (window.EN_SOLO.started() ? '<button type="button" class="btn btn--big" data-act="solo-go">Continue the solo game</button>' : '')
+      : '<button type="button" class="btn btn--primary btn--big" data-act="new">' + (has ? 'New setup' : 'Start setup') + '</button>' +
+        (has ? '<button type="button" class="btn btn--big" data-act="resume">Back to the current setup</button>' : '')) +
+      '</div>' +
       '<div class="group"><h2>Reference</h2>' + Object.keys(REF).map(function (g) {
         return '<div class="refrow"><b>' + REF[g].name + '</b><div class="refs">' + REF[g].pages.map(function (p) {
           return '<button type="button" class="btn" data-ref="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div></div>';
@@ -443,19 +443,53 @@
   }
   // With a seed, one part cannot be drawn again on its own: a new seed draws everything.
   function redrawBtn() { return seed() ? '' : '<button type="button" class="btn btn--dark" data-act="redraw">Draw again</button>'; }
-  // The seed of this solo setup, with its buttons. Shown above every solo setup step, on the home page and in the Solo Helper.
-  function seedHtml() {
-    var has = seed();
-    return '<div class="seedbar">' + '<span class="seedgrp">' + (has ? '<span class="seedlabel">Seed</span><b class="seedcode">' + L.showSeed(has) + '</b>' +
-      '<button type="button" class="btn" data-act="seed-copy" data-seed="' + L.showSeed(has) + '">Copy</button>' : '<span class="seedlabel">No seed yet</span>') +
-      '</span><span class="seedgrp"><button type="button" class="btn" data-act="seed-enter">Enter a seed</button>' +
-      '<button type="button" class="btn btn--dark" data-act="seed-new">New seed</button></span></div>' + seedWarnHtml();
+  // A seed with its Copy button: above every solo setup step, and in the solo game menu. code: a seed other than the one in Setup.
+  function seedHtml(code) {
+    code = code || seed();
+    return !code ? '' : '<div class="seedbar"><span class="seedgrp"><span class="seedlabel">Seed</span><b class="seedcode">' + L.showSeed(code) + '</b>' +
+      '<button type="button" class="btn" data-act="seed-copy" data-seed="' + L.showSeed(code) + '">Copy</button></span></div>' + seedWarnHtml(code);
+  }
+  // The promo packs a seed was drawn with.
+  function promoNames(code) {
+    var got = code && L.parseSeed(code);
+    return got ? D.PACKS.filter(function (p) { return got.promos[p.id]; }).map(function (p) { return p.name; }) : [];
   }
   // A seed drawn with promos ticked can only be set up by someone who owns those promos.
-  function seedWarnHtml() {
-    var names = !seed() ? [] : D.PACKS.filter(function (p) { return state.promos[p.id]; }).map(function (p) { return p.name; });
-    return names.length ? '<p class="seedwarn"><b>This seed uses promos:</b> ' + names.map(esc).join(', ') + '. Anyone without ' + (names.length > 1 ? 'them' : 'it') +
-      ' may not have the components to play this seed.</p>' : '';
+  function seedWarnHtml(code) {
+    var names = promoNames(code || seed());
+    return names.length ? '<p class="seedwarn" role="note">' + WARN + '<span><b>This seed uses promos</b>' + names.map(esc).join(', ') + '. Anyone without ' + (names.length > 1 ? 'them' : 'it') +
+      ' may not have the components to play this seed.</span></p>' : '';
+  }
+  // New solo game: a random seed, or one typed in. The box opens on the seed drawn last.
+  function seedPickHtml() {
+    var rnd = state.seedRandom !== false;
+    return '<div class="seedpick"><div class="seedpick-row"><label class="switch"><input type="checkbox" id="seed-random"' + (rnd ? ' checked' : '') + '><span class="switch-track" aria-hidden="true"></span><span>Random Seed</span></label>' +
+      (rnd ? '' : '<input type="text" id="seed-box" class="seedbox" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Seed" value="' + (state.seed ? L.showSeed(state.seed) : '') + '">') + '</div>' +
+      (rnd ? '' : '<p id="seed-err" class="seed-err small" hidden>That is not a seed. A seed is 8 letters and numbers, such as 3K7M-92QX.</p>' + seedWarnHtml()) + '</div>';
+  }
+  // The typed seed can be used (always true for a random seed). If not, say so under the box.
+  function seedOk() {
+    var box = document.getElementById('seed-box');
+    if (state.seedRandom !== false || !box || L.parseSeed(box.value)) return true;
+    document.getElementById('seed-err').hidden = false; box.focus();
+    return false;
+  }
+  var WARN = '<svg class="warnicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 22.500 21h-21z" fill="#F2B824" stroke="#7A2317" stroke-width="1.800" stroke-linejoin="round"/><path d="M12 9v6" stroke="#7A2317" stroke-width="2.400" stroke-linecap="round"/><circle cx="12" cy="18" r="1.300" fill="#7A2317"/></svg>';
+  // The same warning as a pop-up, once for each seed that uses promos, when its Setup is first shown.
+  function promoWarn() {
+    var code = state.view === 'setup' ? seed() : null, names = promoNames(code);
+    if (!names.length) return;
+    var key = names.join('|') + code.slice(1);   // the Solo Board side changes only the first character: no second warning
+    if (state.warned === key) return;
+    state.warned = key; save();
+    var dlg = document.getElementById('dlg-tile');
+    document.getElementById('dlg-tile-title').textContent = 'This seed uses promos';
+    document.getElementById('dlg-tile-body').innerHTML = '<div class="promowarn">' + WARN + '<ul>' + names.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' +
+      '<p>Anyone without ' + (names.length > 1 ? 'these promos' : 'this promo') + ' may not have the components to play this seed.</p>' +
+      '<div class="q-foot"><button type="button" class="btn btn--yes" data-close>Got it</button></div></div>';
+    dlg.classList.add('dlg--warn');
+    dlg.addEventListener('close', function () { dlg.classList.remove('dlg--warn'); }, { once: true });
+    if (!dlg.open) dlg.showModal();
   }
   function devStepHtml() {
     var d = state.dev;
@@ -477,21 +511,24 @@
     var body = state.step === 'rubble' ? rubbleHtml() : state.step === 'scrolls' ? scrollsHtml() : state.step === 'dev' && state.solo ? devStepHtml() : altarHtml();
     return '<div class="setup">' + navHtml('setup', steps().map(function (s, i) {
       return '<button type="button" data-step="' + s[0] + '"' + (state.step === s[0] ? ' aria-current="step"' : '') + '>' + (i + 1) + '. ' + s[1] + '</button>';
-    }).join('')) + (state.solo ? seedHtml() : '') + body + '</div>';
+    }).join('')) + (state.solo ? seedHtml() : '') + body + nextHtml() + '</div>';
   }
-  // ---- Seed pop-up and copying -------------------------------------------
-  function showSeedEntry() {
-    var box = document.getElementById('dlg-seed-box');
-    box.value = ''; document.getElementById('dlg-seed-err').hidden = true;
-    document.getElementById('dlg-seed').showModal(); box.focus();
+  // While a new solo game is being set up, each step leads on to the next, and the last one starts the game.
+  function nextHtml() {
+    if (!state.solo || !window.EN_SOLO.setting()) return '';
+    var all = steps(), nx = all[all.map(function (x) { return x[0]; }).indexOf(state.step) + 1];
+    return '<div class="solo-actions">' + (nx ? '<button type="button" class="btn btn--primary btn--big" data-step="' + nx[0] + '">Next: ' + nx[1] + '</button>'
+      : '<button type="button" class="btn btn--primary btn--big" data-solo="begin">Finish setup</button>') + '</div>';
   }
-  function takeSeed() {
-    var got = L.parseSeed(document.getElementById('dlg-seed-box').value);
-    if (!got) { document.getElementById('dlg-seed-err').hidden = false; return; }
-    document.getElementById('dlg-seed').close();
-    useSeed(got.seed); state.view = 'setup'; state.step = 'rubble'; state.zoomed = false; state.pan = null; state.only = null;
+  // Open the Solo Helper: the game or Setup in progress, else New solo game.
+  function goSolo(fresh) {
+    var E = window.EN_SOLO;
+    leaveSection();
+    if (!fresh && E.setting()) state.view = 'setup';
+    else { if (fresh || !E.hasGame()) E.showNew(); else E.showPlay(); state.view = 'solo'; }
     save(); render(); window.scrollTo(0, 0);
   }
+  // ---- Copying a seed -----------------------------------------------------
   function copyText(text, b) {
     var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1600); };
     var old = function () {
@@ -516,6 +553,7 @@
       var max = sc.scrollWidth - sc.clientWidth;
       if (state.zoomed && max > 1) state.pan = sc.scrollLeft / max;
     });
+    promoWarn();
   }
 
   // ---- Dialogs -----------------------------------------------------------
@@ -598,7 +636,7 @@
     if (!t) return;
     var d = t.dataset;
     if ('close' in d) { t.closest('dialog').close(); return; }
-    if (state.view === 'solo' && window.EN_SOLO.click(d)) return;
+    if (state.solo && window.EN_SOLO.click(d)) return;
     if (d.only) {
       state.only = state.only === d.only ? null : d.only; save();
       var bw = t.closest('.board-wrap');
@@ -606,7 +644,7 @@
       bw.querySelectorAll('.keybtn').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.only === state.only); });
       return;
     }
-    if (d.players) { if (state.step === 'dev') state.step = 'rubble'; state.solo = d.players === 'solo'; state.players = d.players === 'solo' || d.players === '2' ? '1-2' : d.players; save(); render(); return; }
+    if (d.players) { if (state.step === 'dev') state.step = 'rubble'; state.solo = d.players === 'solo'; state.players = d.players === 'solo' || d.players === '2' ? '1-2' : d.players; if (state.solo) { goSolo(false); return; } save(); render(); return; }
     if (d.packInfo) { showPack(d.packInfo); return; }
     if (d.altarRef) { state.altarRef = d.altarRef; save(); render(); return; }
     if (d.dev) { state.devRef = d.dev; save(); render(); return; }
@@ -630,9 +668,8 @@
     if (d.altar) { state.altar = d.altar; save(); render(); return; }
     switch (d.act) {
       case 'seed-copy': copyText(d.seed, t); return;
-      case 'seed-enter': showSeedEntry(); return;
-      case 'seed-use': takeSeed(); return;
-      case 'seed-new': useSeed(L.newSeed(state.promos, soloSide())); if (state.view === 'home') { state.view = 'setup'; state.step = 'rubble'; } break;
+      case 'solo-new': goSolo(true); return;
+      case 'solo-go': goSolo(false); return;
       case 'new': drawAll(); state.view = 'setup'; state.step = 'rubble'; state.zoomed = false; state.pan = null; break;
       case 'resume': state.view = 'setup'; break;
       case 'home': leaveSection(); state.view = 'home'; break;
@@ -660,6 +697,21 @@
     var t = e.target;
     if (t.dataset.pack) { state.promos[t.dataset.pack] = t.checked; promosChanged(); }
     else if (t.id === 'dlg-pack-own' && openPack) { state.promos[openPack] = t.checked; promosChanged(); }
+    else if (t.id === 'seed-random') {
+      state.seedRandom = t.checked;
+      if (!t.checked && !seed()) useSeed(L.newSeed(state.promos, soloSide()));
+      save(); render();
+    }
+  });
+  // A whole seed typed into the box takes effect at once: its promo packs and Solo Board side show on the page.
+  document.addEventListener('input', function (e) {
+    if (e.target.id !== 'seed-box') return;
+    var got = L.parseSeed(e.target.value);
+    document.getElementById('seed-err').hidden = true;
+    if (!got || got.seed === state.seed) return;
+    useSeed(got.seed); save(); render();
+    var box = document.getElementById('seed-box');
+    if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
   });
   // Clicking the dark area outside a dialog closes it.
   document.querySelectorAll('dialog').forEach(function (dlg) {
@@ -669,7 +721,15 @@
   window.addEventListener('resize', function () { layoutBoard(false); });
   // What the Solo Mode section (solo.js) borrows from this file.
   window.EN_APP = { esc: esc, rich: rich, clarHtml: clarHtml, navHtml: navHtml, render: render,
-    seed: seed, seedHtml: seedHtml, reseed: function () { reseed(); save(); },
+    seed: seed, seedHtml: seedHtml, seedPickHtml: seedPickHtml, seedOk: seedOk, packsHtml: packsHtml, reseed: function () { reseed(); save(); },
+    go: function (view) { leaveSection(); state.view = view; save(); render(); window.scrollTo(0, 0); },
+    // Start solo game: draw the seed (or take the typed one) and open the first Setup step.
+    startSetup: function () {
+      var box = document.getElementById('seed-box'), got = state.seedRandom === false && box && L.parseSeed(box.value);
+      useSeed(got ? got.seed : state.seedRandom === false && state.seed ? state.seed : L.newSeed(state.promos, soloSide()));
+      state.view = 'setup'; state.step = 'rubble'; state.zoomed = false; state.pan = null; state.only = null;
+      save(); render(); window.scrollTo(0, 0);
+    },
     altar: function () { return state.altar; },      // the Altar Card side drawn in Setup, if any
     // The Stone Scroll Tiles (the Heroes) drawn in Setup, left to right, if any.
     heroes: function () { return state.scrolls ? state.scrolls[D.SCROLL_ROWS.map(function (r) { return r.type; }).indexOf('stone')] : null; } };

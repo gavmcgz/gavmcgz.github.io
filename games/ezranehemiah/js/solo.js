@@ -3,13 +3,15 @@
    app.js calls EN_SOLO.html() to draw the section and EN_SOLO.click() for every click while it is showing. */
 (function () {
   'use strict';
-  var D = window.EN_SOLO_DATA, L = window.EN_SOLO_LOGIC, SETUP = window.EN_LOGIC;
+  var D = window.EN_SOLO_DATA, L = window.EN_SOLO_LOGIC;
   var KEY = 'en-solo-v1';
   var store = load() || { S: null, tab: 'play', side: 'A' };
   var tiles = null;     // the Scroll Tiles as the player has tapped them so far, while the grid question is open
   var temple = null;    // the Temple as the player has tapped it so far, while the Temple question is open
   var picked = [];      // rows ticked so far in a "choose several" question
   var corners = [];     // the corner Gates tapped so far for the human's Gatekeepers, while a game is being started
+  var okNew = false;    // "Start a new game" was already confirmed from the menu, so Start solo game does not ask again
+  if (store.tab === 'log') store.tab = 'play';      // the Log is a pop-up of the menu now
   // An action that was waiting for an answer when the page closed: work out its question again.
   if (store.S && store.S.pending) { try { L.resume(store.S); } catch (e) { store.S.pending = null; } }
 
@@ -38,14 +40,15 @@
   // ---- All steps, or only what is moved on the board ----------------------
   // store.lean: the automa's own book-keeping (their Supply, VP and Blessings) is left to the helper, and only the
   // steps that change the Main Board, or that the human has to act on, are shown.
-  function leanHtml() {
+  function leanHtml(noHelp) {
     var b = function (v, label) { return '<button type="button" data-solo-lean="' + v + '" aria-pressed="' + (!!store.lean === !!v) + '">' + label + '</button>'; };
-    return '<div class="lean"><span class="lean-l">Show</span><div class="seg seg--lean" role="group" aria-label="Automa steps shown">' + b(0, 'Every automa step') + b(1, 'Only what to move') + '</div>' + helpBtn('lean') + '</div>';
+    return '<div class="lean"><span class="lean-l">Show</span><div class="seg seg--lean" role="group" aria-label="Automa steps shown">' + b(0, 'Every automa step') + b(1, 'Only what to move') + '</div>' + (noHelp ? '' : helpBtn('lean')) + '</div>';
   }
-  // The title of every Solo Helper screen, with that choice beside it.
+  // The title of a Solo Helper screen, with the Automa Settings button beside it (the only way to the Log, the seed, a new game and the Show choice).
+  var GEAR = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.800v2.400M12 18.800v2.400M2.800 12h2.400M18.800 12h2.400M5.500 5.500l1.700 1.700M16.800 16.800l1.700 1.700M18.500 5.500l-1.700 1.700M7.200 16.800l-1.700 1.700"/><circle cx="12" cy="12" r="6.800"/></svg>';
   function headHtml(eyebrow, title, sub) {
     return '<div class="stephead stephead--solo"><div class="txt"><div class="eyebrow">' + eyebrow + '</div><h1>' + title + '</h1>' + (sub ? '<p class="small muted">' + sub + '</p>' : '') + '</div>' +
-      '<div class="tools">' + leanHtml() + '</div></div>';
+      '<div class="tools"><button type="button" class="btn setbtn" data-solo="menu">' + GEAR + 'Automa Settings</button></div></div>';
   }
   // The steps to show. A step saved before this choice existed has no mark, so it is always shown.
   function seen(steps) { return store.lean ? steps.filter(function (s) { return s.b === undefined || (s.b && !/^Move (their|the automa\u2019s) Tent/.test(s.b)); }) : steps; }
@@ -81,54 +84,28 @@
   }
 
   // ---- Start screen ------------------------------------------------------
-  // The Altar Card side for the next game: the one last picked here, else the one drawn in Setup, else the first.
+  // The Altar Card side and the Heroes (bottom row of Scroll Tiles, left to right) of the next game: as the seed drew them in Setup.
   function altarId() {
-    // A side picked here holds only while Setup still shows the draw it was picked over: a new draw in Setup wins.
-    var ids = D.ALTAR.map(function (a) { return a.id; }), id = (!A().seed() && store.altarFor === setupKey() && store.altar) || A().altar();
+    var ids = D.ALTAR.map(function (a) { return a.id; }), id = A().altar();
     return ids.indexOf(id) >= 0 ? id : ids[0];
   }
-  // What Setup has drawn: its Altar Card side and its Hero tiles.
-  function setupKey() { return String(A().altar()) + '|' + String(A().heroes()); }
-  function stepAltar(by) {
-    var ids = D.ALTAR.map(function (a) { return a.id; });
-    store.altar = ids[(ids.indexOf(altarId()) + by + ids.length) % ids.length]; store.altarFor = setupKey();
-  }
-  // The Heroes on the bottom row of Scroll Tiles, left to right, for the next game:
-  // as last set here, else as drawn in Setup, else in the order of the rulebook.
   function heroOrder() {
     var all = Object.keys(D.HEROES), byTile = {};
     all.forEach(function (id) { byTile[D.HEROES[id].tile] = id; });
-    var o = (!A().seed() && store.heroesFor === setupKey() && store.heroes) || (A().heroes() || []).map(function (t) { return byTile[t]; });
+    var o = (A().heroes() || []).map(function (t) { return byTile[t]; });
     return o.length === 3 && all.every(function (id) { return o.indexOf(id) >= 0; }) ? o : all;
-  }
-  var SWAP = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.500h15M15.500 4.500l4 4-4 4M20 15.500H5M8.500 11.500l-4 4 4 4"/></svg>';
-  function heroesHtml() {
-    var o = heroOrder(), place = ['left', 'middle', 'right'];
-    return '<div class="solo-panel solo-panel--heroes"><div class="note-head"><b>Hero tiles</b>' + helpBtn('hero') + '</div><div class="heropick">' + o.map(function (id, i) {
-      return (i && !A().seed() ? '<button type="button" class="btn heroswap" data-solo-swap="' + (i - 1) + '" aria-label="Swap the ' + place[i - 1] + ' and ' + place[i] + ' Heroes">' + SWAP + '</button>' : '') +
-        '<img src="img/tiles/' + D.HEROES[id].tile + '.webp" alt="' + place[i].charAt(0).toUpperCase() + place[i].slice(1) + ': ' + D.HEROES[id].name + '">';
-    }).join('') + '</div><p class="small muted">' + (A().seed() ? 'The bottom row of Scroll Tiles, as the seed drew them.' : 'Match the bottom row of Scroll Tiles on the board.') + '</p></div>';
   }
   function startHtml() {
     var s = D.SIDES[store.side].start, has = !!store.S;
-    var card = D.ALTAR.filter(function (a) { return a.id === altarId(); })[0];
     return '<div class="solo-start">' +
       headHtml('Solo Mode', 'New solo game', 'The helper draws the automa\u2019s cards, works out the automa\u2019s action and says what to move.') +
-      '<div class="solo-panel solo-panel--seed"><div class="note-head"><b>Seed</b></div>' + A().seedHtml() +
-      '<p class="small muted">' + (A().seed() ? 'Anyone who enters this seed gets the same Setup and the same automa cards, turn by turn.' : 'A seed makes this game repeatable. Choose New seed, or enter one.') + '</p></div>' +
+      '<div class="solo-panel solo-panel--promos"><div class="note-head"><b>Promos in play</b></div>' + A().packsHtml() + '</div>' +
       '<div class="solo-panel"><div class="note-head"><b>Solo Board side</b></div>' +
       '<div class="seg" role="group" aria-label="Solo Board side">' + ['A', 'B'].map(function (id) {
         return '<button type="button" data-solo-side="' + id + '" aria-pressed="' + (store.side === id) + '">' + stars(id) + '</button>';
       }).join('') + '</div>' +
       '<p class="small muted">' + (store.side === 'A' ? 'The side with 1 star on the brown banner. Use it for first games.' : 'The side with 2 stars: a harder automa.') + '</p></div>' +
-      coloursHtml() + heroesHtml() +
-      '<div class="solo-panel"><div class="note-head"><b>Altar Card</b>' + helpBtn('judgment') + '</div>' +
-      (A().seed() ? '<div class="altarpick altarpick--fixed"><img src="img/altar/' + card.id + '.webp" alt="Altar Card: the Prophets start on ' + card.flags[0].join(' and ') + '"></div>' +
-      '<p class="small muted">The Altar Card side the seed drew.</p></div>' :
-      '<div class="altarpick"><button type="button" class="btn altarpick-btn" data-solo="altar-prev" aria-label="Previous Altar Card"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
-      '<img src="img/altar/' + card.id + '.webp" alt="Altar Card: the Prophets start on ' + card.flags[0].join(' and ') + '">' +
-      '<button type="button" class="btn altarpick-btn" data-solo="altar-next" aria-label="Next Altar Card"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M9 4.5 16.5 12 9 19.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>' +
-      '<div class="q-foot"><button type="button" class="btn" data-solo="altar-random">Randomize</button></div></div>') +
+      coloursHtml() +
       '<div class="solo-panel solo-panel--setup"><div class="note-head"><b>Set up the automa</b>' + helpBtn('setup') + '</div><ul class="solo-list">' +
       '<li>' + fmt(s.workers + ' Worker' + (s.workers > 1 ? 's' : '') + ', ' + s.silver + ' Silver and ' + s.gold + ' Gold in the automa\u2019s Supply.') + '</li>' +
       '<li>1 Levite: 1 automa Worker from the Main Supply on the bottom space of the automa\u2019s column of the Levite Track, near the bottom-left of the Main Board. The human places 1 the same way.</li>' +
@@ -136,8 +113,10 @@
       '<li>VP Marker on 10. Altar Marker on 0, on top of the human\u2019s. Tent on the top-centre space of the Map.</li>' +
       '<li>Blessing Markers on 0. The automa\u2019s 12 Wall Cards beside the Solo Board.</li>' +
       '<li>The automa holds the Shofar and takes the first turn.</li></ul></div>' +
+      A().seedPickHtml() +
       '<div class="solo-actions"><button type="button" class="btn btn--primary btn--big" data-solo="new">Start solo game</button>' +
-      (has ? '<button type="button" class="btn btn--big" data-solo="tab-play">Back to the current game</button>' : '') + '</div></div>';
+      (has ? '<button type="button" class="btn btn--big" data-solo="tab-play">Back to the current game</button>'
+        : store.setting ? '<button type="button" class="btn btn--big" data-cat="setup">Back to the Setup</button>' : '') + '</div></div>';
   }
 
   // ---- Game screen -------------------------------------------------------
@@ -448,25 +427,21 @@
     // The title belongs to the column under it, so it sits inside that column and lines up with it.
     return '<div class="solo-play"><div class="solo-main">' +
       headHtml('Solo Mode ' + stars(g.side), head, sub ? esc(sub) : '') +
-      (g.seed ? '<p class="seedline small muted">Seed <b>' + SETUP.showSeed(g.seed) + '</b><button type="button" class="btn" data-act="seed-copy" data-seed="' + SETUP.showSeed(g.seed) + '">Copy</button></p>' : '') +
       top + body + '</div></div>';
   }
   function logHtml() {
-    var log = store.S.g.log;
-    return headHtml('Solo Mode', 'Log', '') +
-      (log.length ? '<div class="solo-log">' + log.map(function (e) {
-        return '<div class="solo-panel"><div class="eyebrow">' + esc(e.title) + '</div>' +
-          (e.focus && !store.lean ? '<p class="small muted">Focus Card: ' + D.FOCUS[e.focus].name + '. Scheme Card row ' + (e.rows.length) + '.</p>' : '') +
-          stepsHtml(e.steps, e.rows, !!e.focus, false) + '</div>';
-      }).join('') + '</div>' : '<p class="muted">Nothing has happened yet.</p>');
+    var log = store.S ? store.S.g.log : [];
+    return log.length ? '<div class="solo-log">' + log.map(function (e) {
+      return '<div class="solo-panel"><div class="eyebrow">' + esc(e.title) + '</div>' +
+        (e.focus && !store.lean ? '<p class="small muted">Focus Card: ' + D.FOCUS[e.focus].name + '. Scheme Card row ' + (e.rows.length) + '.</p>' : '') +
+        stepsHtml(e.steps, e.rows, !!e.focus, false) + '</div>';
+    }).join('') + '</div>' : '<p class="muted">Nothing has happened yet.</p>';
   }
 
   function html() {
     var tab = store.S ? store.tab : 'new';
     setTimeout(syncQ, 0);
-    var t = function (id, label) { return '<button type="button" data-solo="tab-' + id + '"' + (tab === id ? ' aria-current="step"' : '') + '>' + label + '</button>'; };
-    return '<div class="setup solo">' + A().navHtml('solo', store.S ? t('play', 'Automa') + t('log', 'Log') + t('new', 'New game') : '') +
-      (tab === 'new' ? startHtml() : tab === 'log' ? logHtml() : playHtml()) + '</div>';
+    return '<div class="setup solo">' + A().navHtml('solo', '') + (tab === 'new' ? startHtml() : playHtml()) + '</div>';
   }
 
   // ---- Dialogs -----------------------------------------------------------
@@ -491,6 +466,44 @@
       questionHtml(res.question, p.answers.length > 0);
     if (!d.open) d.showModal(); else body.scrollTop = at;
   }
+
+  // ---- The solo game menu ---------------------------------------------------
+  // One pop-up for the menu and for what each of its entries shows.
+  var CLOSE = '<button type="button" class="icon-btn" data-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3 15 15M15 3 3 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>';
+  var MENU = [['log', 'Automa Log'], ['seed', 'Seed Details'], ['newgame', 'New Solo Game'], ['lean', 'Automa Details to show']];
+  function menuDlg(title, body, kind) {
+    var d = document.getElementById('dlg-solo-menu');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'dlg-solo-menu'; d.setAttribute('aria-labelledby', 'dlg-solo-menu-title');
+      d.innerHTML = '<div class="dlg-head"><h2 id="dlg-solo-menu-title"></h2>' + CLOSE + '</div><div class="dlg-scroll" id="dlg-solo-menu-body"></div>';
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+      document.body.appendChild(d);
+    }
+    d.className = 'dlg dlg--menu dlg--menu-' + kind; d.dataset.kind = kind;
+    document.getElementById('dlg-solo-menu-title').textContent = title;
+    var b = document.getElementById('dlg-solo-menu-body'), at = b.scrollTop;
+    b.innerHTML = body;
+    if (!d.open) d.showModal(); else b.scrollTop = at;
+    return b;
+  }
+  function showMenu() {
+    menuDlg('Automa Settings', '<div class="q-foot q-foot--stack">' + MENU.map(function (m) {
+      return '<button type="button" class="btn" data-solo="menu-' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div>', 'list');
+  }
+  function showLog() {
+    var b = menuDlg('Automa Log', logHtml(), 'log');
+    b.scrollTop = b.scrollHeight;      // it runs from the first turn down to the latest, and opens at the latest
+  }
+  function showSeed() {
+    var code = store.S ? store.S.g.seed : store.setting ? A().seed() : null;
+    menuDlg('Seed Details', code ? A().seedHtml(code) + '<p class="small muted">Anyone who enters this seed gets the same Setup and the same automa cards, turn by turn.</p>'
+      : '<p class="muted">' + (store.S ? 'This solo game was started without a seed.' : 'No solo game has been started yet.') + '</p>', 'seed');
+  }
+  function showLean() {
+    var h = D.HELP.lean;
+    menuDlg('Automa Details to show', leanHtml(true) + h.rule.map(function (t) { return '<p>' + A().rich(t) + '</p>'; }).join(''), 'lean');
+  }
+  function closeMenu() { var d = document.getElementById('dlg-solo-menu'); if (d && d.open) d.close(); }
 
   // key: one help topic, or several joined with commas. The first gives the title; the rest follow under their own headings.
   function showHelp(key) {
@@ -547,9 +560,10 @@
     if (!document.getElementById('dlg-tile').open) document.getElementById('dlg-tile').showModal();
   }
   // A game is still running: starting another one replaces it.
-  function showReplace() {
+  // from: 'start' (Start solo game was pressed) or 'menu'.
+  function showReplace(from) {
     tileDlg('Start a new solo game?', '<p>A solo game is still in progress. A new game <b>replaces</b> it, and it cannot be brought back.</p>' +
-      '<div class="q-foot q-foot--stack"><button type="button" class="btn btn--yes" data-solo="new-yes">Start a new game</button>' +
+      '<div class="q-foot q-foot--stack"><button type="button" class="btn btn--yes" data-solo="new-yes" data-from="' + from + '">Start a new game</button>' +
       '<button type="button" class="btn" data-solo="keep">Continue the current game</button>' +
       '<button type="button" class="btn btn--cancel" data-close>Cancel</button></div>');
   }
@@ -596,11 +610,22 @@
     var q = document.getElementById('solo-q');
     if (q && scroll !== false) q.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
+  function inProgress() { return !!store.S && store.S.g.phase !== 'over'; }
+  function startNow() {
+    okNew = false; store.S = null; store.setting = true; store.tab = 'play'; store.human = null;
+    picked = []; tiles = null; temple = null; save();
+    A().startSetup();
+  }
   // Returns true when the click was for this section.
   function click(d) {
     var S = store.S;
     if (d.soloHelp) { showHelp(d.soloHelp); return true; }
-    if (d.soloLean) { store.lean = d.soloLean === '1'; save(); A().render(); return true; }
+    if (d.soloLean) {
+      var md = document.getElementById('dlg-solo-menu'), inMenu = md && md.open;
+      store.lean = d.soloLean === '1'; save(); A().render();
+      if (inMenu) showLean();
+      return true;
+    }
     if (d.soloCorner) {
       // Tapping a third Gate lets go of the first one tapped.
       var ci = corners.indexOf(d.soloCorner);
@@ -627,27 +652,35 @@
       temple[sp[0]][+sp[1]] = temple[sp[0]][+sp[1]] ? 0 : 1;
       A().render(); return true;
     }
-    if (d.soloSwap) {
-      var ho = heroOrder().slice(), hi = +d.soloSwap, hold = ho[hi];
-      ho[hi] = ho[hi + 1]; ho[hi + 1] = hold; store.heroes = ho; store.heroesFor = setupKey(); save(); A().render(); return true;
-    }
     if (d.soloColour) { var wc = d.soloColour.split('-'); setColour(wc[0], wc[1]); save(); A().render(); return true; }
     if (d.soloEvent) { document.getElementById('dlg-tile').close(); L.start(S, d.soloEvent); store.tab = 'play'; done(); return true; }
     switch (d.solo) {
       case 'shofar': showShofar(); return true;
-      case 'altar-random':
-        var all = D.ALTAR.map(function (a) { return a.id; }).filter(function (id) { return id !== altarId(); });
-        store.altar = all[Math.floor(Math.random() * all.length)]; store.altarFor = setupKey(); save(); A().render(); return true;
-      case 'altar-prev': case 'altar-next': stepAltar(d.solo === 'altar-next' ? 1 : -1); save(); A().render(); return true;
-      // The order is for this game only: the next game starts again from the tiles drawn in Setup.
-      case 'new': if (store.S && store.S.g.phase !== 'over') showReplace(); else { corners = []; showCorners(); } return true;
-      case 'new-yes': corners = []; showCorners(); return true;
-      case 'keep': document.getElementById('dlg-tile').close(); store.tab = 'play'; done(false); window.scrollTo(0, 0); return true;
+      case 'menu': showMenu(); return true;
+      case 'menu-log': showLog(); return true;
+      case 'menu-seed': showSeed(); return true;
+      case 'menu-lean': showLean(); return true;
+      case 'menu-newgame':
+        closeMenu();
+        if (inProgress()) showReplace('menu'); else { store.tab = 'new'; save(); A().go('solo'); }
+        return true;
+      // Start solo game: the old game ends here, and Setup is shown one step after another.
+      case 'new':
+        if (!A().seedOk()) return true;
+        if (inProgress() && !okNew) showReplace('start'); else startNow();
+        return true;
+      case 'new-yes':
+        document.getElementById('dlg-tile').close();
+        if (d.from === 'start') startNow(); else { okNew = true; store.tab = 'new'; save(); A().go('solo'); }
+        return true;
+      case 'keep': document.getElementById('dlg-tile').close(); okNew = false; store.tab = 'play'; save(); A().go('solo'); return true;
+      // The last Setup step is done: the Gatekeepers, then the game.
+      case 'begin': corners = []; showCorners(); return true;
       case 'corners-ok':
         if (corners.length !== 2) return true;
         var held = {};
         CORNERS.forEach(function (c) { held[c[0]] = corners.indexOf(c[0]) >= 0 ? 'you' : 'opp'; });
-        store.S = L.newSession(store.side, null, altarId(), heroOrder(), held, A().seed()); store.heroes = null; store.tab = 'play'; store.human = null; done(); window.scrollTo(0, 0);
+        store.S = L.newSession(store.side, null, altarId(), heroOrder(), held, A().seed()); store.setting = false; store.tab = 'play'; store.human = null; picked = []; tiles = null; temple = null; save(); A().go('solo');
         showAutomaCorners(); return true;
       case 'reminder': showReminder(); return true;
       case 'human':
@@ -655,10 +688,8 @@
         var hp = document.getElementById('solo-human');
         if (hp) hp.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         return true;
-      case 'tab-play': case 'tab-log': case 'tab-new':
-        store.tab = d.solo.slice(4); done(false);
-        // The Log runs from the first turn down to the latest, and opens at the latest.
-        window.scrollTo(0, store.tab === 'log' ? document.documentElement.scrollHeight : 0); return true;
+      case 'tab-play': case 'tab-new':
+        store.tab = d.solo.slice(4); okNew = false; done(false); window.scrollTo(0, 0); return true;
       case 'go': L.start(S, L.next(S).kind); done(); if (!S.pending) window.scrollTo(0, 0); return true;
       case 'tiles': L.answer(S, tiles || S.pending.res.question.grid); done(); return true;
       case 'templeok': L.answer(S, temple || S.pending.res.question.temple); done(); return true;
@@ -675,5 +706,9 @@
     return false;
   }
 
-  window.EN_SOLO = { html: html, click: click, side: function () { return store.side; }, setSide: function (s) { store.side = s; save(); }, hasGame: function () { return !!store.S && store.S.g.phase !== 'over'; } };
+  window.EN_SOLO = { html: html, click: click, side: function () { return store.side; }, setSide: function (s) { store.side = s; save(); }, hasGame: inProgress,
+    setting: function () { return !!store.setting && !store.S; },      // Start solo game was pressed and Setup is not finished
+    // A solo game or its Setup is under way. any: or one that is over (its Log can still be read).
+    started: function (any) { return inProgress() || (!!store.setting && !store.S) || (!!any && !!store.S); },
+    showNew: function () { store.tab = 'new'; save(); }, showPlay: function () { store.tab = 'play'; save(); } };
 })();
