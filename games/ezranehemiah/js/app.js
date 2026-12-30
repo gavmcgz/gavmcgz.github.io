@@ -6,7 +6,8 @@
   var app = document.getElementById('app');
   var STEPS3 = [['rubble', 'Rubble'], ['scrolls', 'Scroll tiles'], ['altar', 'Altar Card']];
   // A solo setup has a fourth step: the human's own Development Tiles.
-  function steps() { return state.solo ? STEPS3.concat([['dev', 'Development Tiles']]) : STEPS3; }
+  // With the human's cards drawn by the seed too, a fifth: the human's starting hand.
+  function steps() { return !state.solo ? STEPS3 : STEPS3.concat([['dev', 'Development Tiles']], state.humanCards ? [['cards', 'Human\u2019s cards']] : []); }
 
   var state = load() || { players: '4', promos: { a: false, b: false, c: false }, view: 'home', step: 'rubble',
     zoomed: false, rubble: null, scrolls: null, altar: null, stale: false };
@@ -20,6 +21,7 @@
   // state.dev used to hold the type showing on the Development Tiles reference page; that is state.devRef now.
   if (typeof state.dev === 'string') { state.devRef = state.dev; state.dev = null; }
   if (!state.solo && state.step === 'dev') state.step = 'rubble';
+  if (state.step === 'cards' && !(state.solo && state.humanCards)) state.step = 'rubble';
 
   function load() {
     try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
@@ -465,6 +467,7 @@
     var rnd = state.seedRandom !== false;
     return '<div class="seedpick"><div class="seedpick-row"><label class="switch"><input type="checkbox" id="seed-random"' + (rnd ? ' checked' : '') + '><span class="switch-track" aria-hidden="true"></span><span>Random Seed</span></label>' +
       (rnd ? '' : '<input type="text" id="seed-box" class="seedbox" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-label="Seed" value="' + (state.seed ? L.showSeed(state.seed) : '') + '">') + '</div>' +
+      '<div class="seedpick-row"><label class="switch"><input type="checkbox" id="human-cards"' + (state.humanCards ? ' checked' : '') + '><span class="switch-track" aria-hidden="true"></span><span>Seed also draws the human\u2019s Character and Wall Cards</span></label></div>' +
       (rnd ? '' : '<p id="seed-err" class="seed-err small" hidden>That is not a seed. A seed is 8 letters and numbers, such as 3K7M-92QX.</p>' + seedWarnHtml()) + '</div>';
   }
   // The typed seed can be used (always true for a random seed). If not, say so under the box.
@@ -495,12 +498,35 @@
     var d = state.dev;
     return stepHead('Development Tiles', 'The human takes these 5 tiles, undeveloped side faceup, and returns the rest to the box. The automa uses none.', '') +
       (!d ? '<div class="notice"><span>This setup was drawn before seeds existed, so it has no Development Tiles. A new seed draws everything again.</span></div>' :
-      '<div class="devpick">' + D.DEV_TILES.map(function (t) {
+      devBoardHtml(d) + '<div class="devpick">' + D.DEV_TILES.map(function (t) {
         var n = d[t.id], pick = D.DEV_SETUP[t.id][n];
         return '<div class="note devpick-row"><div class="note-head">' + (t.icon ? '<img class="devpick-ico" src="img/icons/' + t.icon + '.webp" alt="">' : '') + '<b>' + t.name + ' Tile</b></div>' +
           ('<img class="devpick-img' + (pick.back ? ' devpick-img--tall' : '') + '" src="img/dev/pick/' + t.id + '-' + (n + 1) + '.webp" alt="" loading="lazy">') +
           '<p>' + esc(pick.how) + '</p>' + (pick.back ? '<p class="small muted">Then place it front side up.</p>' : '') + '</div>';
       }).join('') + '</div>');
+  }
+  // The human's Player Board with the 5 drawn tiles in their places (left, top, width, as % of img/dev/board.webp).
+  // Every Traders Tile has the same front, so the row that tells the drawn one apart is shown from its back, above it.
+  var PB = { guards: [1.39, 4.23, 28.91], farmers: [33.36, 2.63, 15.99], traders: [58.47, 1.71, 14.01], elders: [81.68, 1.71, 14.09], labourers: [1.39, 67.09, 28.91] };
+  function devBoardHtml(d) {
+    return '<div class="pboard"><div class="pboard-top"><span><b>Traders Tile</b>Every front is the same. Find the tile with this row on its <b>back</b>.</span>' +
+      '<img src="img/dev/pick/traders-row-' + (d.traders + 1) + '.webp" alt="The last row on the back of the drawn Traders Tile"></div>' +
+      '<div class="pboard-in"><img class="pboard-bg" src="img/dev/board.webp" alt="The human\u2019s Player Board">' + D.DEV_TILES.map(function (t) {
+        var at = PB[t.id], src = t.id === 'traders' ? 'traders-front' : 'pick/' + t.id + '-' + (d[t.id] + 1);
+        return '<img class="pb-t" style="left:' + at[0] + '%;top:' + at[1] + '%;width:' + at[2] + '%" src="img/dev/' + src + '.webp" alt="' + t.name + ' Tile">';
+      }).join('') +
+      '<svg class="pb-arrow" viewBox="0 0 24 60" aria-hidden="true"><path d="M12 57V14" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M12 2 23 18H1z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>' +
+      '<path d="M12 57V14" fill="none" stroke="#A8321F" stroke-width="5" stroke-linecap="round"/><path d="M12 2 22 17H2z" fill="#A8321F"/></svg></div></div>';
+  }
+  // The human's Character Cards and Wall Cards, when the seed draws them too.
+  function humanStepHtml() {
+    var h = seed() ? window.EN_SOLO_LOGIC.humanCards(seed()) : null;
+    var name = function (id) { return D.CHARACTERS.filter(function (x) { return x.id === id; })[0].name; };
+    return stepHead('The human\u2019s cards', 'The seed draws the human\u2019s Character Cards and Wall Cards, so they are not shuffled.', '') +
+      (!h ? '' : '<div class="hcards"><div class="note"><div class="note-head"><b>Starting hand</b></div><div class="cardstrip cardstrip--big">' + h.hand.map(function (id) {
+        return '<span class="cs"><img src="img/cards/' + id + '.webp" alt="' + name(id) + '"></span>'; }).join('') + '</div>' +
+      '<p>The human takes these 4 Character Cards to hand. Keep the other 6 as a pile in any order: at the end of each human turn the helper shows which one to draw.</p></div>' +
+      '<div class="note"><div class="note-head"><b>Wall Cards</b></div><p>Keep the human\u2019s 12 Wall Cards as a pile in any order. Each time the human builds a Wall, tap \u201cThe human built a Wall\u201d on the Human turn step: the helper shows the 3 Wall Cards drawn.</p></div></div>');
   }
   function stepHead(title, text, tools, toolsCls) {
     var all = steps(), n = all.map(function (s) { return s[0]; }).indexOf(state.step) + 1;
@@ -508,7 +534,7 @@
       (text ? '<p class="small muted">' + esc(text) + '</p>' : '') + '</div><div class="tools' + (toolsCls || '') + '">' + tools + '</div></div>';
   }
   function setupHtml() {
-    var body = state.step === 'rubble' ? rubbleHtml() : state.step === 'scrolls' ? scrollsHtml() : state.step === 'dev' && state.solo ? devStepHtml() : altarHtml();
+    var body = state.step === 'rubble' ? rubbleHtml() : state.step === 'scrolls' ? scrollsHtml() : state.step === 'dev' && state.solo ? devStepHtml() : state.step === 'cards' && state.solo ? humanStepHtml() : altarHtml();
     return '<div class="setup">' + navHtml('setup', steps().map(function (s, i) {
       return '<button type="button" data-step="' + s[0] + '"' + (state.step === s[0] ? ' aria-current="step"' : '') + '>' + (i + 1) + '. ' + s[1] + '</button>';
     }).join('')) + (state.solo ? seedHtml() : '') + body + nextHtml() + '</div>';
@@ -697,6 +723,7 @@
     var t = e.target;
     if (t.dataset.pack) { state.promos[t.dataset.pack] = t.checked; promosChanged(); }
     else if (t.id === 'dlg-pack-own' && openPack) { state.promos[openPack] = t.checked; promosChanged(); }
+    else if (t.id === 'human-cards') { state.humanCards = t.checked; save(); }
     else if (t.id === 'seed-random') {
       state.seedRandom = t.checked;
       if (!t.checked && !seed()) useSeed(L.newSeed(state.promos, soloSide()));
@@ -722,6 +749,7 @@
   // What the Solo Mode section (solo.js) borrows from this file.
   window.EN_APP = { esc: esc, rich: rich, clarHtml: clarHtml, navHtml: navHtml, render: render,
     seed: seed, seedHtml: seedHtml, seedPickHtml: seedPickHtml, seedOk: seedOk, packsHtml: packsHtml, reseed: function () { reseed(); save(); },
+    humanCards: function () { return !!state.humanCards; },
     go: function (view) { leaveSection(); state.view = view; save(); render(); window.scrollTo(0, 0); },
     // Start solo game: draw the seed (or take the typed one) and open the first Setup step.
     startSetup: function () {

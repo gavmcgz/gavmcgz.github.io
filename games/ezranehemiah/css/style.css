@@ -1293,3 +1293,33 @@ button.tt:not(:disabled):hover { background: #F6E9C8; }
 /* Automa Settings: the one way to the Log, the seed, a new game and the Show choice. Only inside the Solo Helper. */
 .setbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; white-space: nowrap; }
 .setbtn svg { flex: none; }
+
+/* ---- Development Tiles on the human's Player Board ---- */
+.pboard { width: 100%; max-width: 860px; margin: 0 auto 4px; }
+.pboard-top { display: grid; grid-template-columns: 50.5% 22%; column-gap: 4%; align-items: center; }
+.pboard-top span { text-align: right; font-size: clamp(12px, 1.7vw, 15px); line-height: 1.3; }
+.pboard-top span > b:first-child { display: block; font-size: 1.08em; color: #7A2317; }
+.pboard-top img { display: block; width: 100%; border-radius: 6px; border: 2px solid #A8321F; box-shadow: 0 2px 5px rgba(60, 40, 15, .35); }
+.pboard-in { position: relative; margin-top: 3.2%; }
+.pboard-bg { display: block; width: 100%; height: auto; }
+.pb-t { position: absolute; height: auto; border-radius: 3px; box-shadow: 0 0 0 2px #FFE27A, 0 2px 6px rgba(40, 22, 8, .5); }
+.pb-arrow { position: absolute; left: 63.6%; width: 3.8%; top: -5.2%; height: auto; overflow: visible; }
+/* ---- Card pictures in steps: the Wall Card to build, and Character Cards in order ---- */
+.steps-list > .step.step--pic { padding: 2px 0 10px; text-align: center; }
+.wallpic { display: inline-block; width: min(190px, 60%); height: auto; border-radius: 8px; border: 1px solid var(--timber); box-shadow: 0 2px 6px rgba(60, 40, 15, .3); }
+.cardstrip { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.cardstrip .cs { position: relative; flex: 0 1 84px; min-width: 0; }
+.cardstrip img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--timber); }
+.cardstrip .cs b { position: absolute; top: -6px; left: -6px; min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; border-radius: 11px; background: #7A2317; color: #fff; font-size: 13px; line-height: 22px; text-align: center; }
+.cardstrip--big { flex-wrap: nowrap; }
+.cardstrip--big .cs { flex: 1 1 0; max-width: 170px; }
+.hcards { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 10px; }
+.hcards > .note { flex: 1 1 320px; max-width: 760px; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.hcards > .note p { margin: 0; font-size: 15px; line-height: 1.4; }
+.hdraw { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: #FFFBF1; }
+.hdraw img { flex: none; width: 84px; height: auto; border-radius: 6px; border: 1px solid var(--timber); }
+.hdraw p { margin: 0; font-size: 15px; line-height: 1.35; }
+.hdraw p b { display: block; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #7A2317; }
+.opts.opts--cards.opts--tall { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.opts--tall .opt[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--leaf); }
+.seedpick .switch { text-align: left; }

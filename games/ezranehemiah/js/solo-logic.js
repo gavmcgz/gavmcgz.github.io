@@ -27,7 +27,25 @@
   // seed: the 8-character solo seed, if the game has one. Then every shuffle comes from the seed, never from rnd,
   // and the helper says which Wall Card the automa draws instead of asking.
   function seeded(seed, what) { return SETUP.rng(seed.slice(1) + '|' + what); }
-  function newGame(side, rnd, altar, heroes, corners, seed) {
+  // The human's own cards as the seed draws them: the starting hand of 4 Character Cards, the Draw Pile of the other 6
+  // (top card first), and the 12 Wall Cards (top card first).
+  function humanCards(seed) {
+    var ch = shuffle(D.CHARACTERS.map(function (x) { return x.id; }), seeded(seed, 'hchars0'));
+    return { hand: ch.slice(0, 4), pile: ch.slice(4), walls: shuffle(D.WALL_CARDS.map(function (w) { return w.id; }), seeded(seed, 'hwalls')) };
+  }
+  // The Character Card the human draws at the end of the human turn in progress, or null when the Draw Pile has run out.
+  function humanDraw(g) {
+    if (!g.hc) return null;
+    return g.hc.pile[(g.first === 'opp' ? g.turn - 1 : g.turn) + g.hc.off] || null;
+  }
+  function charName(id) { return D.CHARACTERS.filter(function (x) { return x.id === id; })[0].name; }
+  // human: the seed draws the human's Character Cards and Wall Cards too (g.hc, g.hw).
+  function newGame(side, rnd, altar, heroes, corners, seed, human) {
+    var g = newGame0(side, rnd, altar, heroes, corners, seed);
+    if (seed && human) { var h = humanCards(seed); g.hc = { pile: h.pile, off: 0 }; g.hw = h.walls; g.hwBuilt = []; }
+    return g;
+  }
+  function newGame0(side, rnd, altar, heroes, corners, seed) {
     rnd = rnd || Math.random;
     var s = D.SIDES[side].start;
     return { side: side, round: 1, turn: 0, phase: 'turn', first: 'opp', seed: seed || null, deals: 0,
@@ -329,8 +347,10 @@
     if (g.seed) {
       drawn = 'uild this Wall Card there: \u201c' + card.text.replace(/\.$/, '') + '\u201d (' + card.vp + 'VP in the corner).';
       c.say('The seed decides the automa\u2019s Wall Card. Find this card in the automa\u2019s pile: \u201c' + card.text.replace(/\.$/, '') + '\u201d (' + card.vp + 'VP in the corner).', 'wall', 'note', true);
+      c.steps[c.steps.length - 1].wall = card.id;      // the step is shown with the card's picture
     }
     c.say('Pay 3 Gold to the Main Supply and b' + drawn, 'wall', 'do', 'B' + drawn);
+    if (!g.seed) c.steps[c.steps.length - 1].wall = card.id;
     reward(c, D.WALL_REWARDS[card.id], 'Wall Card: ');
     var ids = D.GATE_RING.filter(function (id) { return !D.GATES[id].neutral; });
     var gate = c.ask({ id: 'wallGate', help: 'connect', text: 'Is the new Wall right next to a built Gate?', note: 'Corner Gates are always built.',
@@ -633,6 +653,18 @@
     c.say(g.first === 'you' ? 'The Shofar passes to the human, who takes the first turn of Round ' + (g.round + 1) + '.'
       : 'The Shofar passes to the automa, who takes the first turn of Round ' + (g.round + 1) + '.', 'after', 'do', true);
     c.say('The automa\u2019s Focus and Scheme Cards are shuffled again.', 'after', 'note');
+    if (g.hc) {
+      // The human's new Draw Pile: the played Character Cards that were not tucked, in an order the seed decides.
+      var all = D.CHARACTERS.map(function (x) { return x.id; }), n = g.round === 1 ? 5 : 4;
+      var got = c.ask({ id: 'hShuffle', help: 'after', multi: true, count: n, text: 'Which ' + n + ' Character Cards go into the human\u2019s new Draw Pile?',
+        note: 'The cards on the human\u2019s Player Board that were not tucked.',
+        options: all.map(function (id, i) { return { v: i, label: charName(id), img: 'cards/' + id, tall: true }; }) });
+      var pile = shuffle(got.slice().sort(function (a, b) { return a - b; }).map(function (i) { return all[i]; }), seeded(g.seed, 'hchars' + g.round));
+      c.say('The seed decides the human\u2019s new Draw Pile. Do not shuffle: stack these Character Cards facedown, top card first: ' + pile.map(charName).join(', ') + '.', 'after', 'you');
+      c.steps[c.steps.length - 1].cards = pile;
+      if (g.round === 2) c.say('The human draws the top card, the ' + charName(pile[0]) + ', to hand.', 'after', 'you');
+      g.hc = { pile: pile, off: g.round === 2 ? 1 : 0 };
+    }
     g.round += 1; g.turn = 0; g.phase = 'turn'; g.focus = g.scheme = null;
   };
 
@@ -676,9 +708,33 @@
     sector(c, 'you');
   };
 
+  // The human builds a Wall, in a game where the seed draws the human's Wall Cards: 3 are drawn, 1 is built,
+  // and of the other 2 the human puts one back on top of the Draw Pile and one on the bottom (rulebook: Building Walls).
+  SCRIPTS.hWall = function (c) {
+    var g = c.g, top = g.hw.slice(0, 3);
+    var words = function (id) { var w = wallCard(id); return '\u201c' + w.text.replace(/\.$/, '') + '\u201d (' + w.vp + 'VP in the corner)'; };
+    var opt = function (id) { return { v: id, label: wallCard(id).text.replace(/\.$/, ''), img: 'walls/' + id }; };
+    c.title = 'The human built a Wall';
+    if (!top.length) { c.say('The human has no Wall Cards left to draw.', 'yours', 'note', true); return; }
+    var pick = top.length === 1 ? top[0] : c.ask({ id: 'hWallPick', help: 'yours', text: 'The seed draws these ' + top.length + ' Wall Cards for the human. Which one does the human build?',
+      note: 'Find them in the human\u2019s Wall Cards.', options: top.map(opt) });
+    var rest = top.filter(function (id) { return id !== pick; });
+    var up = rest.length === 2 ? c.ask({ id: 'hWallTop', help: 'yours', text: 'Which of the other 2 Wall Cards goes back on top of the human\u2019s Draw Pile?',
+      note: 'The other one goes to the bottom of the pile.', options: rest.map(opt) }) : rest[0];
+    var down = rest.filter(function (id) { return id !== up; })[0];
+    g.hw = g.hw.slice(top.length);
+    if (up) g.hw.unshift(up);
+    if (down) g.hw.push(down);
+    g.hwBuilt.push(pick);
+    c.say('The human builds this Wall Card: ' + words(pick) + '.', 'yours', 'you');
+    c.steps[c.steps.length - 1].wall = pick;
+    if (down) c.say('On top of the human\u2019s Draw Pile: ' + words(up) + '. On the bottom: ' + words(down) + '.', 'yours', 'you');
+    else if (up) c.say('Back on the human\u2019s Draw Pile: ' + words(up) + '.', 'yours', 'you');
+  };
+
   // ---- Session: the game, what is in progress, and the undo history ------
   var TITLES = { prepare: 'Prepare for Sabbath', sabbath: 'Sabbath', after: 'After Sabbath', final: 'End game scoring' };
-  function newSession(side, rnd, altar, heroes, corners, seed) { return { g: newGame(side, rnd, altar, heroes, corners, seed), pending: null, last: null, history: [] }; }
+  function newSession(side, rnd, altar, heroes, corners, seed, human) { return { g: newGame(side, rnd, altar, heroes, corners, seed, human), pending: null, last: null, history: [] }; }
 
   // Start an action. kind: 'turn', one of the phase names, or a "your turn" event.
   function start(S, kind, rnd) {
@@ -702,7 +758,7 @@
       g.schemeDeck = shuffle(Object.keys(D.SCHEME), g.seed ? seeded(g.seed, 'scheme' + g.deals) : rnd); g.schemeDiscard = [];
     }
     g.log.push({ title: res.title, focus: p.kind === 'turn' ? g.focus : null, scheme: p.kind === 'turn' ? g.scheme : null,
-      rows: res.rows, steps: res.steps.map(function (s) { return { t: s.t, kind: s.kind, sec: s.sec, b: s.b }; }) });
+      rows: res.rows, steps: res.steps.map(function (s) { var o = { t: s.t, kind: s.kind, sec: s.sec, b: s.b }; if (s.wall) o.wall = s.wall; if (s.cards) o.cards = s.cards; return o; }) });
     S.history.push(JSON.stringify(S.g));
     if (S.history.length > 80) S.history.shift();
     S.last = { kind: p.kind, title: res.title, steps: res.steps, rows: res.rows, focus: p.kind === 'turn' ? g.focus : null, scheme: p.kind === 'turn' ? g.scheme : null };
@@ -731,7 +787,7 @@
   }
 
   var LOGIC = { shuffle: shuffle, newGame: newGame, newSession: newSession, run: run, start: start, resume: advance, answer: answer, back: back, undo: undo, next: next,
-    mainWorkers: mainWorkers, pickOption: pickOption, gateOrder: gateOrder, dirWords: dirWords, rewardText: rewardText, wallCard: wallCard, gateIds: gateIds,
+    mainWorkers: mainWorkers, pickOption: pickOption, gateOrder: gateOrder, dirWords: dirWords, rewardText: rewardText, wallCard: wallCard, gateIds: gateIds, humanCards: humanCards, humanDraw: humanDraw,
     freshTemple: freshTemple, templeSpace: templeSpace, freshTorah: freshTorah, reachable: reachable, branchPath: branchPath, bumpWhite: bumpWhite };
   if (typeof module !== 'undefined' && module.exports) module.exports = LOGIC;
   else root.EN_SOLO_LOGIC = LOGIC;

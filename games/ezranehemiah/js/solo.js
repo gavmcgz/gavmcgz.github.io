@@ -222,10 +222,20 @@
       '<path d="' + arc + '" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" marker-end="url(#atip)"/>' +
       '</svg></div>';
   }
+  // A Wall Card as it is printed, in its player's colour. who: 'you' or 'opp'.
+  function wallSrc(id, who) { return 'walls/' + colourOf(who) + '/' + id; }
+  // Character Cards in a row, numbered in order.
+  function charOf(id) { return D.CHARACTERS.filter(function (x) { return x.id === id; })[0]; }
+  function stripHtml(ids) {
+    return '<div class="cardstrip">' + ids.map(function (id, i) {
+      return '<span class="cs"><img src="img/cards/' + id + '.webp" alt="' + (i + 1) + ': ' + charOf(id).name + '"><b>' + (i + 1) + '</b></span>'; }).join('') + '</div>';
+  }
   function picOf(s) { return s.grid ? gridHtml(s.grid.t, false, s.grid.mark, s.grid.move) : s.temple ? templeHtml(s.temple.t, false, s.temple.marks) : ''; }
   // noPic: the step's picture is drawn elsewhere (beside the steps that follow it).
   function stepLi(s, withHelp, noPic) {
-    return '<li class="step step--' + s.kind + '">' + (s.hero ? '<img class="step-thumb" src="img/tiles/' + D.HEROES[s.hero].tile + '.webp" alt="">' : '') + '<span class="t">' + fmt(words(s)) + '</span>' + (withHelp ? helpBtn(s.help) : '') + '</li>' + (s.altar ? '<li class="step step--grid step--altar">' + altarHtml(s.altar) + '</li>' : '') + (noPic ? '' :
+    return '<li class="step step--' + s.kind + '">' + (s.hero ? '<img class="step-thumb" src="img/tiles/' + D.HEROES[s.hero].tile + '.webp" alt="">' : '') + '<span class="t">' + fmt(words(s)) + '</span>' + (withHelp ? helpBtn(s.help) : '') + '</li>' +
+      (s.wall ? '<li class="step step--grid step--pic"><img class="wallpic" src="img/' + wallSrc(s.wall, s.kind === 'you' ? 'you' : 'opp') + '.webp" alt=""></li>' : '') +
+      (s.cards ? '<li class="step step--grid step--pic">' + stripHtml(s.cards) + '</li>' : '') + (s.altar ? '<li class="step step--grid step--altar">' + altarHtml(s.altar) + '</li>' : '') + (noPic ? '' :
       (s.grid ? '<li class="step step--grid">' + gridHtml(s.grid.t, false, s.grid.mark, s.grid.move) + '</li>' : '') +
       (s.temple ? '<li class="step step--grid">' + templeHtml(s.temple.t, false, s.temple.marks) + '</li>' : ''));
   }
@@ -351,13 +361,13 @@
     var n = options.length, longest = Math.max.apply(null, options.map(function (o) { return o.label.length; }));
     var num = longest < 3;
     if (options[0].icon) return ' opts--icon';
-    if (options[0].img) return ' opts--cards';
+    if (options[0].img) return ' opts--cards' + (options[0].tall ? ' opts--tall' : '');
     return (num ? ' opts--num' : ' opts--text') + (n === 2 && !num ? ' opts--pair' : '') + '" style="--ch:' + longest + ';--n:' + n + ';--h:' + (n <= 4 ? n : Math.ceil(n / 2));
   }
   function questionHtml(q, canBack) {
     var btn = function (o) {
       // An answer that is a symbol on the board is shown as that symbol.
-      var face = o.icon ? '<img src="img/icons/' + o.icon + '.webp" alt="' + esc(o.label) + '">' : o.img ? '<img src="img/' + o.img + '.webp" alt=""><span>' + esc(o.label) + '</span>' : esc(o.label), tip = o.icon ? ' title="' + esc(o.label) + '"' : '';
+      var face = o.icon ? '<img src="img/icons/' + o.icon + '.webp" alt="' + esc(o.label) + '">' : o.img ? '<img src="img/' + (o.img.indexOf('walls/') ? o.img : wallSrc(o.v, /^hWall/.test(q.id) ? 'you' : 'opp')) + '.webp" alt=""><span>' + esc(o.label) + '</span>' : esc(o.label), tip = o.icon ? ' title="' + esc(o.label) + '"' : '';
       return q.multi
         ? '<button type="button" class="opt" data-solo-tick="' + o.v + '" aria-pressed="' + (picked.indexOf(o.v) >= 0) + '"' + tip + '>' + face + '</button>'
         : '<button type="button" class="opt" data-solo-answer="' + esc(JSON.stringify(o.v)) + '"' + tip + '>' + face + '</button>';
@@ -378,24 +388,32 @@
       '<div class="q-foot">' +
       (q.grid ? '<button type="button" class="btn btn--yes" data-solo="tiles">Confirm</button>' : '') +
       (q.temple ? '<button type="button" class="btn btn--yes" data-solo="templeok">Confirm</button>' : '') +
-      (q.multi ? '<button type="button" class="btn btn--yes" data-solo="ticks"' + (picked.length ? '' : ' disabled') + '>Done</button>' : '') +
+      (q.multi ? '<button type="button" class="btn btn--yes" data-solo="ticks"' + ((q.count ? picked.length === q.count : picked.length) ? '' : ' disabled') + '>Done' + (q.count ? ' (' + picked.length + ' of ' + q.count + ')' : '') + '</button>' : '') +
       (canBack ? '<button type="button" class="btn" data-solo="back">Previous question</button>' : '') +
       '<button type="button" class="btn btn--cancel" data-solo="undo">Cancel</button></div></div>';
   }
   function whoFirst(g) {
     return g.first === 'opp' ? 'The automa has the Shofar: the automa takes the first turn each day.' : 'The human has the Shofar: the human takes the first turn each day.';
   }
-  var EVENTS = ['paid', 'connected', 'youFilled'];
+  var EVENTS = ['paid', 'connected', 'youFilled', 'hWall'];
   // One human turn follows each automa turn (and opens the day when the human has the Shofar).
   function turnKey(g) { return g.round + '-' + g.turn + '-' + g.phase; }
   function yoursHtml() {
-    return '<div class="yours">' + YOURS.map(function (y) {
+    var list = store.S.g.hw ? YOURS.concat([['hWall', 'The human built a Wall', 'The helper shows the 3 Wall Cards the seed draws for the human.']]) : YOURS;
+    return '<div class="yours">' + list.map(function (y) {
       return '<button type="button" class="btn yours-btn" data-solo-event="' + y[0] + '"><b>' + y[1] + '</b><span class="small muted">' + y[2] + '</span></button>';
     }).join('') + '</div>';
   }
   function humanHtml() {
     return '<div class="solo-panel" id="solo-human"><div class="note-head"><div class="eyebrow">Human turn</div>' + helpBtn('yours') + '</div>' +
-      '<p class="small muted">Take the human\u2019s turn on the table. If any of these happened, tap it so the automa gets what it is owed.</p>' + yoursHtml() + '</div>';
+      '<p class="small muted">Take the human\u2019s turn on the table. If any of these happened, tap it so the automa gets what it is owed.</p>' + yoursHtml() + drawHtml() + '</div>';
+  }
+  // In a game where the seed draws the human's cards: the Character Card to draw at the end of this human turn.
+  function drawHtml() {
+    var g = store.S.g, id = L.humanDraw(g);
+    if (!g.hc) return '';
+    return '<div class="hdraw">' + (id ? '<img src="img/cards/' + id + '.webp" alt=""><p><b>End of this turn</b>The human draws the ' + charOf(id).name + ', as the seed decides.</p>'
+      : '<p><b>End of this turn</b>The human\u2019s Draw Pile is empty, so there is no Character Card to draw.</p>') + '</div>';
   }
   function playHtml() {
     var S = store.S, g = S.g, p = S.pending, last = S.last, n = L.next(S), body = '';
@@ -680,7 +698,7 @@
         if (corners.length !== 2) return true;
         var held = {};
         CORNERS.forEach(function (c) { held[c[0]] = corners.indexOf(c[0]) >= 0 ? 'you' : 'opp'; });
-        store.S = L.newSession(store.side, null, altarId(), heroOrder(), held, A().seed()); store.setting = false; store.tab = 'play'; store.human = null; picked = []; tiles = null; temple = null; save(); A().go('solo');
+        store.S = L.newSession(store.side, null, altarId(), heroOrder(), held, A().seed(), A().humanCards()); store.setting = false; store.tab = 'play'; store.human = null; picked = []; tiles = null; temple = null; save(); A().go('solo');
         showAutomaCorners(); return true;
       case 'reminder': showReminder(); return true;
       case 'human':
