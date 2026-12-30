@@ -263,14 +263,14 @@
         [2, 2, 14, 18, 'Gold banner with a 2', VP2],
         [53, 2, 45, 18, 'Sundial, arrow, Worker with a hand', 'When preparing for each Sabbath, the player may retrieve 1 Trader or Elder, and must then assign it as a Farmer or Labourer.']],
         note: 'The storage spaces are gone: once turned over there is no limit on Resources.' },
-      // others: the rulebook's picture of this type's tiles (page 37), rebuilt at full size from the tile artwork.
-      others: { s: 'dev/guards-others', w: 1348, h: 762, cap: 'The 4 Guards Tile fronts, left to right, and the back they all share',
+      // others: every tile of this type, laid out from the tile artwork.
+      others: { s: 'dev/guards-others', w: 1356, h: 773, cap: 'The 4 Guards Tile fronts, left to right, and the back they all share',
         list: ['First: costs 7 Silver, starts with 1 Wood and 1 Stone, 7 storage spaces.',
           'Second: costs 7 Silver, starts with 2 Cinders, 8 storage spaces. This is the tile explained above.',
-          'Third: costs 6 Silver, starts with 1 Gold and 1 Stone, 6 storage spaces.',
+          'Third: costs 8 Silver, starts with 1 Gold and 1 Stone, 6 storage spaces.',
           'Fourth: costs 6 Silver, starts with 1 Wood and 1 Cinders, 7 storage spaces.',
           'Every one gives 1 Tent movement when turned over, and every back is the same.'],
-        src: 'Rulebook pages 23 and 37' },
+        src: 'The tiles themselves' },
       clar: ['The storage limit only applies between turns: at the end of every turn, other players\u2019 turns and the Sabbath included. During a turn a player may hold more.',
         'The player chooses which extra Resources go back to the Main Supply.'], src: 'Rulebook: Guards Tiles Restriction' },
     { id: 'labourers', name: 'Labourers', one: 'Labourers Tile', icon: 'labourers',
@@ -283,10 +283,10 @@
         [3, 4, 17, 33, 'Gold banner with a 2', VP2],
         [46, 18, 38, 27, 'Gold cube and 2 coins', 'First option for each Labourer: gain 1 Gold and 2 Silver.'],
         [38, 52, 46, 30, '2 three-coloured cubes and a coin', 'Second option for each Labourer: gain 2 Resources, each one ' + BASIC + ', and 1 Silver.']] },
-      others: { s: 'dev/labourers-others', w: 1388, h: 491, cap: 'The 4 Labourers Tile fronts, left to right, and the back they all share',
+      others: { s: 'dev/labourers-others', w: 1396, h: 502, cap: 'The 4 Labourers Tile fronts, left to right, and the back they all share',
         list: ['Every front costs 4 Wood and has the same two options. Only the reward on the green bar differs:',
           'First: 1 Orange Blessing.', 'Second: 1 Purple Blessing.', 'Third: 1 Red Blessing.', 'Fourth: 1 Gold. This is the tile explained above.'],
-        src: 'Rulebook page 37' },
+        src: 'The tiles themselves' },
       clar: ['Each Labourer chooses one of the two options for itself. Two Labourers may choose differently.',
         'The three-coloured cube never means Gold.'], src: 'Rulebook: Prepare for Sabbath' },
     { id: 'farmers', name: 'Farmers', one: 'Farmers Tile', icon: 'farmers',
@@ -300,11 +300,13 @@
         [14, 27, 76, 20, 'Sundial, arrow, bread', 'When preparing for each Sabbath, gain 1 Food. This comes whether or not any Farmer was assigned.'],
         [13, 51, 77, 30, '2 coins, arrow, bread, with an endless loop', 'The same ability as on the front: spend 2 Silver as 1 Food at any time.'],
         [20, 83, 63, 15, '2 bread and a coin, on the scroll', 'Each Farmer now produces 2 Food and 1 Silver.']] },
-      others: { s: 'dev/farmers-others', w: 874, h: 747, cap: 'The Farmers Tile the rulebook pictures, front and turned over. It is the tile explained above.',
-        list: ['Farmers Tiles differ a lot on both sides, and some also give Resources or Silver.',
-          'Turned over, every Farmers Tile gives 1 or 2 Food when preparing for each Sabbath.',
-          'A second tile is shown on page 23: it costs 5 Cinders, gives 1 Food when turned over, has no ability of its own, and each Farmer produces 2 Food, or 3 Food once turned over.'],
-        src: 'Rulebook pages 23 and 37. The other Farmers Tiles are not pictured in the rulebook.' },
+      others: { s: 'dev/farmers-others', w: 1749, h: 1522, cap: 'The 4 Farmers Tiles, each shown front then turned over',
+        list: ['Every one costs 5 Cinders. Only the top-left tile has an ability of its own: spend 2 Silver as 1 Food.',
+          'Top left: reward 1 Food and 2 Silver. Each Farmer produces 1 Food and 2 Silver. Turned over: 1 Food at each Sabbath, and each Farmer produces 2 Food and 1 Silver. This is the tile explained above.',
+          'Top right: reward 1 Food. Each Farmer produces 2 Food. Turned over: 1 Food at each Sabbath, and each Farmer produces 3 Food.',
+          'Bottom left: reward 1 Food. Each Farmer produces 2 Food and 1 Silver. Turned over: 2 Food at each Sabbath, and each Farmer still produces 2 Food and 1 Silver.',
+          'Bottom right: reward 3 Food. Each Farmer produces 2 Food. Turned over: 1 Food at each Sabbath, and each Farmer produces 2 Food and 1 ' + BASIC + '.'],
+        src: 'The tiles themselves' },
       clar: ['Farmers produce at once, when they are assigned while preparing for the Sabbath.'], src: 'Rulebook: Prepare for Sabbath' },
     { id: 'traders', name: 'Traders', one: 'Traders Tile', icon: 'traders',
       front: { w: 343, h: 706, m: [
@@ -319,13 +321,13 @@
         [14, 41, 60, 17, 'Three-coloured cube and bread', 'Second Trader space: gain 1 ' + BASIC + ', and 1 Food, as on the front.'],
         [14, 59, 34, 17, 'Gold cube', 'Third Trader space: gain 1 Gold. This row is the same on every Traders Tile.'],
         [14, 78, 52, 18, 'Flame and black cube', 'Fourth Trader space: move 1 space on the Altar Track and gain 1 Cinders. This row is different on each Traders Tile.']] },
-      others: { s: 'dev/traders-others', w: 1372, h: 747, cap: 'The front every Traders Tile shares, and the 4 backs, left to right',
+      others: { s: 'dev/traders-others', w: 1380, h: 758, cap: 'The front every Traders Tile shares, and the 4 backs, left to right',
         list: ['Every front is the same, and the third row of every back gives 1 Gold. Only the last row differs:',
           'First: any 1 Blessing.',
           'Second: move 1 space on the Altar Track and gain 1 Cinders. This is the tile explained above.',
           'Third: 3 Banners of any colour. It works like an Elder, and an Elder may still be used in the same turn.',
           'Fourth: move the Tent 1 space.'],
-        src: 'Rulebook page 37' },
+        src: 'The tiles themselves' },
       clar: ['A player may use 1 Trader per turn, as well as their Main Action.',
         'Each Trader space holds one Worker, and Traders stay until after the Sabbath.',
         'A Trader placed before the tile was turned over stays where it is and gains nothing extra.'], src: 'Rulebook: Traders and Elders; Turn Over a Development Tile' },
@@ -343,23 +345,25 @@
         [16, 40, 66, 18, 'Red banner with a 3, and a coin', 'Second Elder space: 3 Red Banners and 1 Silver.'],
         [16, 58, 34, 18, 'Grey banner with a 4', 'Third Elder space: 4 Grey Banners.'],
         [16, 77, 68, 20, 'Three-coloured banner with a 2, and a black cube', 'Fourth Elder space: 2 Banners of any colour, and 1 Cinders.']] },
-      others: { s: 'dev/elders-others', w: 1587, h: 747, cap: 'Two other Elders Tiles from the rulebook, each shown front then turned over',
-        list: ['First tile, front: 2 Blue, 3 Red, 2 Grey. Turned over: 3 Blue and 1 Cinders, 4 Red, 3 Grey and 1 Silver, 2 of any colour and 1 Food.',
-          'Second tile, front: 2 Blue and 1 Silver, 2 Red and 1 Food, 2 Grey and 1 Cinders. Turned over: 3 Blue and 1 Silver, 3 Red and 1 Food, 3 Grey and 1 Cinders, 3 of any colour.',
-          'Every one costs 3 Gold and lets the player retrieve 1 Trader or Elder when turned over.'],
-        src: 'Rulebook page 37' },
+      others: { s: 'dev/elders-others', w: 1555, h: 1522, cap: 'The 4 Elders Tiles, each shown front then turned over',
+        list: ['Every one costs 3 Gold and lets the player retrieve 1 Trader or Elder when turned over.',
+          'Top left, front: 2 Blue, 2 Red, 3 Grey. Turned over: 3 Blue and 1 Food, 3 Red and 1 Silver, 4 Grey, 2 of any colour and 1 Cinders. This is the tile explained above.',
+          'Top right, front: 2 Blue, 3 Red, 2 Grey. Turned over: 3 Blue and 1 Cinders, 4 Red, 3 Grey and 1 Silver, 2 of any colour and 1 Food.',
+          'Bottom left, front: 2 Blue and 1 Silver, 2 Red and 1 Food, 2 Grey and 1 Cinders. Turned over: 3 Blue and 1 Silver, 3 Red and 1 Food, 3 Grey and 1 Cinders, 3 of any colour.',
+          'Bottom right, front: 3 Blue, 2 Red, 2 Grey. Turned over: 4 Blue, 3 Red and 1 Cinders, 3 Grey and 1 Food, 2 of any colour and 1 Silver.'],
+        src: 'The tiles themselves' },
       clar: ['A player may use 1 Elder per turn. Its Banners count towards that turn\u2019s Main Action.',
         'Each Elder space holds one Worker, and Elders stay until after the Sabbath.',
         'An Elder placed before the tile was turned over stays where it is and gains nothing extra. For example, if its space changes from 2 Red Banners to 3 Red Banners and 1 Cinders, that Elder gains neither.'], src: 'Rulebook: Traders and Elders; Turn Over a Development Tile' }
   ];
 
   // The 4 tiles of each type, as told apart on the table (solo setup draws one of each). how: what to look for.
-  // side: which face shows it. Rulebook pages 23 and 37; a tile the rulebook does not picture says so.
+  // back: the fronts are all the same, so the picture and the words are of the back. From the tiles themselves.
   var DEV_SETUP = {
     guards: [
       { how: 'Costs 7 Silver and shows 1 Wood and 1 Stone at its bottom-left.' },
       { how: 'Costs 7 Silver and shows 2 Cinders at its bottom-left.' },
-      { how: 'Costs 6 Silver and shows 1 Gold and 1 Stone at its bottom-left.' },
+      { how: 'Costs 8 Silver and shows 1 Gold and 1 Stone at its bottom-left.' },
       { how: 'Costs 6 Silver and shows 1 Wood and 1 Cinders at its bottom-left.' }],
     labourers: [
       { how: 'An Orange Blessing on its green bar.' },
@@ -367,20 +371,20 @@
       { how: 'A Red Blessing on its green bar.' },
       { how: 'A Gold cube on its green bar.' }],
     farmers: [
-      { how: 'Food and 2 Silver on its green bar, and 2 Silver, an arrow and Food in the middle.' },
-      { how: 'Only Food on its green bar, and 2 Food on its scroll at the bottom.', nopic: true },
-      { how: 'One of the two Farmers Tiles the rulebook does not picture: not the tile with Food and 2 Silver on its green bar, and not the tile with only Food there. The helper cannot tell those two apart, so take either.', unknown: true },
-      { how: 'One of the two Farmers Tiles the rulebook does not picture: not the tile with Food and 2 Silver on its green bar, and not the tile with only Food there. The helper cannot tell those two apart, so take either.', unknown: true }],
+      { how: '1 Food and 2 Silver on its green bar.' },
+      { how: '1 Food on its green bar, and 2 Food on its scroll.' },
+      { how: '1 Food on its green bar, and 2 Food and 1 Silver on its scroll.' },
+      { how: '3 Food on its green bar.' }],
     traders: [
       { how: 'Every front is the same, so look at the back: its last row shows a Blessing jar of three colours.', back: true },
       { how: 'Every front is the same, so look at the back: its last row shows a flame and a Cinders cube.', back: true },
       { how: 'Every front is the same, so look at the back: its last row shows a Banner of three colours with a 3.', back: true },
       { how: 'Every front is the same, so look at the back: its last row shows a Tent.', back: true }],
     elders: [
-      { how: 'Front: 2 Blue, 2 Red and 3 Grey, with nothing beside the Banners.' },
-      { how: 'Front: 2 Blue, 3 Red and 2 Grey, with nothing beside the Banners.' },
-      { how: 'Front: 2 Blue, 2 Red and 2 Grey, with Silver, Food and Cinders beside them.' },
-      { how: 'The Elders Tile the rulebook does not picture. Its front is none of these: 2 Blue, 2 Red and 3 Grey; 2 Blue, 3 Red and 2 Grey; 2 of each with Silver, Food and Cinders beside them.', unknown: true }]
+      { how: '2 Blue, 2 Red and 3 Grey, with nothing beside the Banners.' },
+      { how: '2 Blue, 3 Red and 2 Grey, with nothing beside the Banners.' },
+      { how: '2 Blue, 2 Red and 2 Grey, with Silver, Food and Cinders beside them.' },
+      { how: '3 Blue, 2 Red and 2 Grey, with nothing beside the Banners.' }]
   };
 
   var TILE_FILTERS = [

@@ -261,7 +261,7 @@
       '<div class="chips chips--dev" role="group" aria-label="Choose a type">' + D.DEV_TILES.map(function (x) {
         return '<button type="button" data-dev="' + x.id + '" aria-pressed="' + (x === t) + '">' + (x.icon ? '<img src="img/icons/' + x.icon + '.webp" alt="">' : '') + '<span>' + x.name + '</span></button>'; }).join('') + '</div>' +
       '<div class="devbody">' + devSide(t, 'front', 'Front') + devSide(t, 'back', 'Turned over') +
-      '<div class="note devothers"><div class="note-head"><b>' + (t.id === 'farmers' ? 'Farmers Tiles in the rulebook' : 'The other ' + t.name + ' Tiles') + '</b></div>' +
+      '<div class="note devothers"><div class="note-head"><b>' + 'All 4 ' + t.name + ' Tiles' + '</b></div>' +
       '<img src="img/' + o.s + '.webp" alt="' + esc(o.cap) + '" width="' + o.w + '" height="' + o.h + '" loading="lazy"><span class="src devcap">' + esc(o.cap) + '</span>' +
       '<ul>' + o.list.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><span class="src">' + esc(o.src) + '</span></div>' +
       '<div class="note"><div class="note-head"><b>Clarifications</b></div><ul>' + t.clar.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><span class="src">' + esc(t.src) + '</span></div>' +
@@ -458,7 +458,7 @@
       '<div class="devpick">' + D.DEV_TILES.map(function (t) {
         var n = d[t.id], pick = D.DEV_SETUP[t.id][n];
         return '<div class="note devpick-row"><div class="note-head">' + (t.icon ? '<img class="devpick-ico" src="img/icons/' + t.icon + '.webp" alt="">' : '') + '<b>' + t.name + ' Tile</b></div>' +
-          (pick.unknown || pick.nopic ? '' : '<img class="devpick-img' + (pick.back ? ' devpick-img--tall' : '') + '" src="img/dev/pick/' + t.id + '-' + (n + 1) + '.webp" alt="" loading="lazy">') +
+          ('<img class="devpick-img' + (pick.back ? ' devpick-img--tall' : '') + '" src="img/dev/pick/' + t.id + '-' + (n + 1) + '.webp" alt="" loading="lazy">') +
           '<p>' + esc(pick.how) + '</p>' + (pick.back ? '<p class="small muted">Then place it front side up.</p>' : '') + '</div>';
       }).join('') + '</div>');
   }

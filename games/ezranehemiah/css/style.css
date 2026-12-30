@@ -1201,7 +1201,6 @@ button.tt:not(:disabled):hover { background: #F6E9C8; }
 .devbody .note ul { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px; font-size: 14.5px; line-height: 1.4; }
 .devbody .note .src { display: block; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
 .devothers img { display: block; width: 100%; max-width: 780px; height: auto; margin: 6px auto 0; }
-.devothers img[src*="farmers"] { max-width: 440px; }
 .devothers .devcap { display: block; text-align: center; margin: 4px 0 6px; }
 .altarpick { width: 100%; box-sizing: border-box; }
 .altarpick button { min-width: 0; }
