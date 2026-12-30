@@ -446,10 +446,10 @@
   // The seed of this solo setup, with its buttons. Shown above every solo setup step, on the home page and in the Solo Helper.
   function seedHtml() {
     var has = seed();
-    return '<div class="seedbar">' + (has ? '<span class="seedlabel">Seed</span><b class="seedcode">' + L.showSeed(has) + '</b>' +
+    return '<div class="seedbar">' + '<span class="seedgrp">' + (has ? '<span class="seedlabel">Seed</span><b class="seedcode">' + L.showSeed(has) + '</b>' +
       '<button type="button" class="btn" data-act="seed-copy" data-seed="' + L.showSeed(has) + '">Copy</button>' : '<span class="seedlabel">No seed yet</span>') +
-      '<button type="button" class="btn" data-act="seed-enter">Enter a seed</button>' +
-      '<button type="button" class="btn btn--dark" data-act="seed-new">New seed</button></div>' + seedWarnHtml();
+      '</span><span class="seedgrp"><button type="button" class="btn" data-act="seed-enter">Enter a seed</button>' +
+      '<button type="button" class="btn btn--dark" data-act="seed-new">New seed</button></span></div>' + seedWarnHtml();
   }
   // A seed drawn with promos ticked can only be set up by someone who owns those promos.
   function seedWarnHtml() {
