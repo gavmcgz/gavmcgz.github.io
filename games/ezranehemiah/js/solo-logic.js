@@ -33,16 +33,28 @@
     var ch = shuffle(D.CHARACTERS.map(function (x) { return x.id; }), seeded(seed, 'hchars0'));
     return { hand: ch.slice(0, 4), pile: ch.slice(4), walls: shuffle(D.WALL_CARDS.map(function (w) { return w.id; }), seeded(seed, 'hwalls')) };
   }
-  // The Character Card the human draws at the end of the human turn in progress, or null when the Draw Pile has run out.
-  function humanDraw(g) {
-    if (!g.hc) return null;
-    return g.hc.pile[(g.first === 'opp' ? g.turn - 1 : g.turn) + g.hc.off] || null;
+  // Which of the human's turns of this Round is in progress or just taken, from 0. -1 before the first.
+  function humanIdx(g) { return g.first === 'opp' ? g.turn - 1 : g.turn; }
+  // The human's Character Cards through this Round, up to and including human turn `upto`: each turn 1 card is played
+  // and the hand is filled again from the Draw Pile, to 4 cards, or to 5 from the turn the human took the Scroll Tile
+  // that makes the hand 1 larger (g.hc.bigAt). Returns the cards drawn at the end of that turn and the hand's size after it.
+  function humanDraws(g, upto) {
+    var hc = g.hc, h = hc.hand, pos = 0, out = [];
+    for (var t = 0; t <= upto; t++) {
+      h -= 1;
+      var size = hc.big && t >= hc.bigAt ? 5 : 4, d = Math.max(0, Math.min(size - h, hc.pile.length - pos));
+      out = hc.pile.slice(pos, pos + d); pos += d; h += d;
+    }
+    return { cards: out, hand: h };
   }
+  // The Character Cards the human draws at the end of the human turn in progress (none when the Draw Pile has run out).
+  function humanDraw(g) { return g.hc && humanIdx(g) >= 0 ? humanDraws(g, humanIdx(g)).cards : []; }
   function charName(id) { return D.CHARACTERS.filter(function (x) { return x.id === id; })[0].name; }
-  // human: the seed draws the human's Character Cards and Wall Cards too (g.hc, g.hw).
+  // human: the seed draws the human's Character Cards and Wall Cards too (g.hc, g.hw). human.w18: the Scroll Tile that
+  // makes a hand 1 larger is in this setup, so the human may take it.
   function newGame(side, rnd, altar, heroes, corners, seed, human) {
     var g = newGame0(side, rnd, altar, heroes, corners, seed);
-    if (seed && human) { var h = humanCards(seed); g.hc = { pile: h.pile, off: 0 }; g.hw = h.walls; g.hwBuilt = []; }
+    if (seed && human) { var h = humanCards(seed); g.hc = { pile: h.pile, hand: 4, tucked: [], big: false, bigAt: null, bigTile: !!human.w18 }; g.hw = h.walls; g.hwBuilt = []; }
     return g;
   }
   function newGame0(side, rnd, altar, heroes, corners, seed) {
@@ -655,15 +667,24 @@
     c.say('The automa\u2019s Focus and Scheme Cards are shuffled again.', 'after', 'note');
     if (g.hc) {
       // The human's new Draw Pile: the played Character Cards that were not tucked, in an order the seed decides.
-      var all = D.CHARACTERS.map(function (x) { return x.id; }), n = g.round === 1 ? 5 : 4;
-      var got = c.ask({ id: 'hShuffle', help: 'after', multi: true, count: n, text: 'Which ' + n + ' Character Cards go into the human\u2019s new Draw Pile?',
-        note: 'The cards on the human\u2019s Player Board that were not tucked.',
-        options: all.map(function (id, i) { return { v: i, label: charName(id), img: 'cards/' + id, tall: true }; }) });
-      var pile = shuffle(got.slice().sort(function (a, b) { return a - b; }).map(function (i) { return all[i]; }), seeded(g.seed, 'hchars' + g.round));
-      c.say('The seed decides the human\u2019s new Draw Pile. Do not shuffle: stack these Character Cards facedown, top card first: ' + pile.map(charName).join(', ') + '.', 'after', 'you');
-      c.steps[c.steps.length - 1].cards = pile;
-      if (g.round === 2) c.say('The human draws the top card, the ' + charName(pile[0]) + ', to hand.', 'after', 'you');
-      g.hc = { pile: pile, off: g.round === 2 ? 1 : 0 };
+      // The helper is told what was tucked and what is still in hand; the rest are the cards to stack.
+      var hc = g.hc, all = D.CHARACTERS.map(function (x) { return x.id; }), nT = g.round === 1 ? 1 : 2;
+      var opt = function (id) { return { v: all.indexOf(id), label: charName(id), img: 'cards/' + id, tall: true }; };
+      var ids = function (list) { return list.slice().sort(function (a, b) { return a - b; }).map(function (i) { return all[i]; }); };
+      var tucked = hc.tucked.concat(ids(c.ask({ id: 'hTuck', help: 'after', multi: true, count: nT,
+        text: nT === 1 ? 'Which Character Card did the human tuck under the Player Aid at this Sabbath?' : 'Which 2 Character Cards did the human tuck under the Player Aid at this Sabbath?',
+        note: 'Tucked cards stay out of the new Draw Pile.', options: all.filter(function (id) { return hc.tucked.indexOf(id) < 0; }).map(opt) })));
+      var rest = all.filter(function (id) { return tucked.indexOf(id) < 0; }), hn = Math.min(humanDraws(g, D.TURNS - 1).hand, rest.length);
+      var inHand = hn ? ids(c.ask({ id: 'hHand', help: 'after', multi: true, count: hn, text: 'Which ' + plural(hn, 'Character Card') + (hn === 1 ? ' is' : ' are') + ' in the human\u2019s hand?',
+        note: 'Cards in hand stay there.', options: rest.map(opt) })) : [];
+      var pile = shuffle(rest.filter(function (id) { return inHand.indexOf(id) < 0; }), seeded(g.seed, 'hchars' + g.round));
+      if (pile.length) {
+        c.say('The seed decides the human\u2019s new Draw Pile. Do not shuffle: stack these Character Cards facedown, top card first: ' + pile.map(charName).join(', ') + '.', 'after', 'you');
+        c.steps[c.steps.length - 1].cards = pile;
+      }
+      var d = Math.max(0, Math.min((hc.big ? 5 : 4) - hn, pile.length));
+      if (d) c.say('The human draws the top ' + (d === 1 ? 'card' : d + ' cards') + ' to hand: the ' + pile.slice(0, d).map(charName).join(' and the ') + '.', 'after', 'you');
+      g.hc = { pile: pile.slice(d), hand: hn + d, tucked: tucked, big: hc.big, bigAt: hc.big ? -1 : null, bigTile: hc.bigTile };
     }
     g.round += 1; g.turn = 0; g.phase = 'turn'; g.focus = g.scheme = null;
   };
@@ -730,6 +751,15 @@
     c.steps[c.steps.length - 1].wall = pick;
     if (down) c.say('On top of the human\u2019s Draw Pile: ' + words(up) + '. On the bottom: ' + words(down) + '.', 'yours', 'you');
     else if (up) c.say('Back on the human\u2019s Draw Pile: ' + words(up) + '.', 'yours', 'you');
+  };
+
+  // The human placed a Scribe on the Scroll Tile that makes the hand 1 larger (rulebook: +1 Hand Size).
+  SCRIPTS.hBig = function (c) {
+    var g = c.g;
+    c.title = 'The human\u2019s hand is 1 card larger';
+    g.hc.big = true; g.hc.bigAt = Math.max(0, humanIdx(g));
+    var n = humanDraw(g).length;
+    c.say('The human\u2019s hand size is now 5 Character Cards. ' + (n ? 'At the end of this turn the human draws ' + plural(n, 'card') + '.' : 'The human\u2019s Draw Pile has no card left to draw this Round.'), 'yours', 'you');
   };
 
   // ---- Session: the game, what is in progress, and the undo history ------

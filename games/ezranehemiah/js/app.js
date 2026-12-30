@@ -750,6 +750,7 @@
   window.EN_APP = { esc: esc, rich: rich, clarHtml: clarHtml, navHtml: navHtml, render: render,
     seed: seed, seedHtml: seedHtml, seedPickHtml: seedPickHtml, seedOk: seedOk, packsHtml: packsHtml, reseed: function () { reseed(); save(); },
     humanCards: function () { return !!state.humanCards; },
+    hasTile: function (id) { return !!state.scrolls && state.scrolls.some(function (row) { return row.indexOf(id) >= 0; }); },
     go: function (view) { leaveSection(); state.view = view; save(); render(); window.scrollTo(0, 0); },
     // Start solo game: draw the seed (or take the typed one) and open the first Setup step.
     startSetup: function () {

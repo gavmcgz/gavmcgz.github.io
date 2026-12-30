@@ -395,12 +395,16 @@
   function whoFirst(g) {
     return g.first === 'opp' ? 'The automa has the Shofar: the automa takes the first turn each day.' : 'The human has the Shofar: the human takes the first turn each day.';
   }
-  var EVENTS = ['paid', 'connected', 'youFilled', 'hWall'];
+  var EVENTS = ['paid', 'connected', 'youFilled', 'hWall', 'hBig'];
   // One human turn follows each automa turn (and opens the day when the human has the Shofar).
   function turnKey(g) { return g.round + '-' + g.turn + '-' + g.phase; }
   function yoursHtml() {
     var list = store.S.g.hw ? YOURS.concat([['hWall', 'The human built a Wall', 'The helper shows the 3 Wall Cards the seed draws for the human.']]) : YOURS;
+    // A Scroll Tile in this setup that changes the human's cards: offered until the human has a Scribe on it.
+    var hc = store.S.g.hc;
+    if (hc && hc.bigTile && !hc.big) list = list.concat([['hBig', 'The human placed a Scribe on this Scroll Tile', 'The human\u2019s hand is 1 card larger from now on.', 'tiles/w18']]);
     return '<div class="yours">' + list.map(function (y) {
+      if (y[3]) return '<button type="button" class="btn yours-btn yours-btn--pic" data-solo-event="' + y[0] + '"><img src="img/' + y[3] + '.webp" alt=""><span><b>' + y[1] + '</b><span class="small muted">' + y[2] + '</span></span></button>';
       return '<button type="button" class="btn yours-btn" data-solo-event="' + y[0] + '"><b>' + y[1] + '</b><span class="small muted">' + y[2] + '</span></button>';
     }).join('') + '</div>';
   }
@@ -410,9 +414,10 @@
   }
   // In a game where the seed draws the human's cards: the Character Card to draw at the end of this human turn.
   function drawHtml() {
-    var g = store.S.g, id = L.humanDraw(g);
+    var g = store.S.g, ids = L.humanDraw(g);
     if (!g.hc) return '';
-    return '<div class="hdraw">' + (id ? '<img src="img/cards/' + id + '.webp" alt=""><p><b>End of this turn</b>The human draws the ' + charOf(id).name + ', as the seed decides.</p>'
+    return '<div class="hdraw">' + (ids.length ? ids.map(function (id) { return '<img src="img/cards/' + id + '.webp" alt="">'; }).join('') +
+      '<p><b>End of this turn</b>The human draws the ' + ids.map(function (id) { return charOf(id).name; }).join(' and the ') + ', as the seed decides.</p>'
       : '<p><b>End of this turn</b>The human\u2019s Draw Pile is empty, so there is no Character Card to draw.</p>') + '</div>';
   }
   function playHtml() {
@@ -698,7 +703,7 @@
         if (corners.length !== 2) return true;
         var held = {};
         CORNERS.forEach(function (c) { held[c[0]] = corners.indexOf(c[0]) >= 0 ? 'you' : 'opp'; });
-        store.S = L.newSession(store.side, null, altarId(), heroOrder(), held, A().seed(), A().humanCards()); store.setting = false; store.tab = 'play'; store.human = null; picked = []; tiles = null; temple = null; save(); A().go('solo');
+        store.S = L.newSession(store.side, null, altarId(), heroOrder(), held, A().seed(), A().humanCards() ? { w18: A().hasTile('w18') } : null); store.setting = false; store.tab = 'play'; store.human = null; picked = []; tiles = null; temple = null; save(); A().go('solo');
         showAutomaCorners(); return true;
       case 'reminder': showReminder(); return true;
       case 'human':

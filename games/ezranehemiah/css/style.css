@@ -1323,3 +1323,7 @@ button.tt:not(:disabled):hover { background: #F6E9C8; }
 .opts.opts--cards.opts--tall { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .opts--tall .opt[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--leaf); }
 .seedpick .switch { text-align: left; }
+.yours .btn.yours-btn--pic { flex-direction: row; align-items: center; gap: 12px; }
+.yours-btn--pic img { flex: none; width: 96px; height: auto; border-radius: 6px; border: 1px solid var(--timber); }
+.yours-btn--pic > span { display: flex; flex-direction: column; gap: 2px; text-align: left; }
+@media (max-width: 480px) { .hdraw:has(img + img) img { width: 64px; } }
