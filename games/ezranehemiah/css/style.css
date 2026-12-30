@@ -1323,7 +1323,40 @@ button.tt:not(:disabled):hover { background: #F6E9C8; }
 .opts.opts--cards.opts--tall { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .opts--tall .opt[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--leaf); }
 .seedpick .switch { text-align: left; }
-.yours .btn.yours-btn--pic { flex-direction: row; align-items: center; gap: 12px; }
-.yours-btn--pic img { flex: none; width: 96px; height: auto; border-radius: 6px; border: 1px solid var(--timber); }
-.yours-btn--pic > span { display: flex; flex-direction: column; gap: 2px; text-align: left; }
 @media (max-width: 480px) { .hdraw:has(img + img) img { width: 64px; } }
+/* ---- Development Tiles board: two call-outs above it (starting Resources on the left, the Traders Tile on the right) ---- */
+.pboard-top { grid-template-columns: 53.5% 18% 1fr; column-gap: 3%; grid-template-areas: "res img trd"; align-items: end; }
+.pboard-top .pb-res { grid-area: res; text-align: left; max-width: 250px; }
+.pboard-top .pb-trd { grid-area: trd; text-align: left; align-self: center; }
+.pboard-top img { grid-area: img; }
+.pboard-in { margin-top: 3.8%; }
+.pboard { padding-left: 4.5%; box-sizing: border-box; }
+.pboard-top .pb-res { margin-left: -8%; }
+.pb-circle { position: absolute; left: -4.6%; width: 13%; top: -5.6%; height: auto; overflow: visible; }
+@media (max-width: 600px) {
+  .pboard-top { grid-template-areas: "res trd trd" "res img ."; row-gap: 4px; }
+  .pboard-top .pb-trd { align-self: end; }
+}
+/* ---- Human's cards step: the starting hand, with the Wall Cards under it ---- */
+.hcards { flex-direction: column; flex-wrap: nowrap; align-items: center; }
+.hcards > .note { flex: none; width: 100%; max-width: 760px; box-sizing: border-box; }
+.wfan { display: flex; justify-content: center; padding: 14px 0 2px; }
+.wfan img { width: clamp(62px, 16%, 104px); height: auto; margin: 0 -1.6%; border-radius: 6px; border: 1px solid var(--timber); box-shadow: 0 2px 6px rgba(60, 40, 15, .4); transform-origin: 50% 160%; }
+.wfan img:nth-child(1) { transform: rotate(-14deg); }
+.wfan img:nth-child(2) { transform: rotate(-7deg); }
+.wfan img:nth-child(4) { transform: rotate(7deg); }
+.wfan img:nth-child(5) { transform: rotate(14deg); }
+/* ---- Human turn: a tile for each thing to log, with a small picture of it. 2 across when there is room ---- */
+.yours { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.yours .btn.yours-btn { flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; padding: 14px 14px; text-align: center; }
+.yours-pic { display: flex; align-items: center; justify-content: center; height: 120px; }
+.yours-pic img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+.yours-txt { display: flex; flex-direction: column; gap: 3px; }
+.yours-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (max-width: 640px) {
+  .yours { grid-template-columns: minmax(0, 1fr); }
+  .yours .btn.yours-btn { flex-direction: row; gap: 12px; padding: 10px 12px; text-align: left; }
+  .yours-pic { flex: none; width: 108px; height: 72px; }
+}
+/* ---- Questions that show Character Cards get a wider pop-up, so the cards can be read ---- */
+.dlg--q:has(.opts--tall) { width: min(880px, calc(100vw - 20px)); }

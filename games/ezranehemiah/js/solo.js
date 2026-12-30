@@ -399,26 +399,29 @@
   // One human turn follows each automa turn (and opens the day when the human has the Shofar).
   function turnKey(g) { return g.round + '-' + g.turn + '-' + g.phase; }
   function yoursHtml() {
-    var list = store.S.g.hw ? YOURS.concat([['hWall', 'The human built a Wall', 'The helper shows the 3 Wall Cards the seed draws for the human.']]) : YOURS;
+    var list = store.S.g.hw ? YOURS.concat([['hWall', 'The human built a Wall', 'The helper shows the 3 Wall Cards the seed draws for the human.', 'solo/ev-wall-' + colourOf('you')]]) : YOURS;
     // A Scroll Tile in this setup that changes the human's cards: offered until the human has a Scribe on it.
     var hc = store.S.g.hc;
     if (hc && hc.bigTile && !hc.big) list = list.concat([['hBig', 'The human placed a Scribe on this Scroll Tile', 'The human\u2019s hand is 1 card larger from now on.', 'tiles/w18']]);
+    // Each thing to log is a tile with a small picture of it.
     return '<div class="yours">' + list.map(function (y) {
-      if (y[3]) return '<button type="button" class="btn yours-btn yours-btn--pic" data-solo-event="' + y[0] + '"><img src="img/' + y[3] + '.webp" alt=""><span><b>' + y[1] + '</b><span class="small muted">' + y[2] + '</span></span></button>';
-      return '<button type="button" class="btn yours-btn" data-solo-event="' + y[0] + '"><b>' + y[1] + '</b><span class="small muted">' + y[2] + '</span></button>';
+      return '<button type="button" class="btn yours-btn" data-solo-event="' + y[0] + '"><span class="yours-pic"><img src="img/' + y[3] + '.webp" alt=""></span>' +
+        '<span class="yours-txt"><b>' + y[1] + '</b><span class="small muted">' + y[2] + '</span></span></button>';
     }).join('') + '</div>';
   }
-  function humanHtml() {
+  // fin: the human has finished the turn. Only then is the Character Card to draw shown, so it cannot sway the turn.
+  function humanHtml(fin) {
+    if (fin) return '<div class="solo-panel" id="solo-human"><div class="note-head"><div class="eyebrow">Human turn finished</div>' + helpBtn('yours') + '</div>' + drawHtml() + '</div>';
     return '<div class="solo-panel" id="solo-human"><div class="note-head"><div class="eyebrow">Human turn</div>' + helpBtn('yours') + '</div>' +
-      '<p class="small muted">Take the human\u2019s turn on the table. If any of these happened, tap it so the automa gets what it is owed.</p>' + yoursHtml() + drawHtml() + '</div>';
+      '<p class="small muted">Take the human\u2019s turn on the table. If any of these happened, tap it so the automa gets what it is owed.</p>' + yoursHtml() + '</div>';
   }
   // In a game where the seed draws the human's cards: the Character Card to draw at the end of this human turn.
   function drawHtml() {
     var g = store.S.g, ids = L.humanDraw(g);
     if (!g.hc) return '';
     return '<div class="hdraw">' + (ids.length ? ids.map(function (id) { return '<img src="img/cards/' + id + '.webp" alt="">'; }).join('') +
-      '<p><b>End of this turn</b>The human draws the ' + ids.map(function (id) { return charOf(id).name; }).join(' and the ') + ', as the seed decides.</p>'
-      : '<p><b>End of this turn</b>The human\u2019s Draw Pile is empty, so there is no Character Card to draw.</p>') + '</div>';
+      '<p><b>Draw</b>The human draws the ' + ids.map(function (id) { return charOf(id).name; }).join(' and the ') + ', as the seed decides.</p>'
+      : '<p><b>Draw</b>The human\u2019s Draw Pile is empty, so there is no Character Card to draw.</p>') + '</div>';
   }
   function playHtml() {
     var S = store.S, g = S.g, p = S.pending, last = S.last, n = L.next(S), body = '';
@@ -427,6 +430,8 @@
       : g.phase === 'prepare' ? 'All 6 automa turns are taken. Finish the human\u2019s turns, then prepare for the Sabbath.'
         : g.phase === 'over' ? 'The automa finished on ' + g.vp + 'VP. The human wins by scoring more; if tied, only as the Altar Leader.' : '';
     var human = !p && store.human === turnKey(g);
+    // With seed-drawn human cards the turn is finished first, and only then is the card to draw shown.
+    var fin = human && !!g.hc && store.hdone === turnKey(g), ask = human && !!g.hc && !fin;
     var top = '';
     if (p) {
       // Questions are asked in a pop-up (see syncQ); the action is shown here once every answer is in.
@@ -440,12 +445,13 @@
       body = (show ? '<div class="solo-panel solo-result">' +
         (last.focus ? '<div class="eyebrow">' + esc(last.title) + '</div>' + turnHtml(last.steps, last.rows, last.focus, last.scheme) : otherHtml(last.title, last.steps)) + '</div>' : '') +
         (show && was ? statusHtml(g, was) : '') +
-        (human ? humanHtml() : '') +
+        (human ? humanHtml(fin) : '') +
         '<div class="solo-actions">' +
         (owed ? '<button type="button" class="btn btn--primary btn--big" data-solo="human">Next human turn</button>'
+          : ask ? '<button type="button" class="btn btn--primary btn--big" data-solo="hdone">Finished human turn</button>'
           : n ? '<button type="button" class="btn btn--primary btn--big" data-solo="go">' + esc(n.label) + '</button>'
             : '<button type="button" class="btn btn--primary btn--big" data-solo="tab-new">New solo game</button>') +
-        '<button type="button" class="btn btn--big" data-solo="undo"' + (S.history.length ? '' : ' disabled') + '>Undo</button></div>';
+        '<button type="button" class="btn btn--big" data-solo="undo"' + (S.history.length || fin ? '' : ' disabled') + '>Undo</button></div>';
     }
     // The title belongs to the column under it, so it sits inside that column and lines up with it.
     return '<div class="solo-play"><div class="solo-main">' +
@@ -567,9 +573,9 @@
       '<p class="small muted">' + (f ? 'The arrow points ' + esc(L.dirWords(f)) + '.' : 'The automa takes the top-most row it can complete.') + '</p>';
     document.getElementById('dlg-tile').showModal();
   }
-  var YOURS = [['paid', 'The human paid the automa Silver', 'A Gatekeeper fee at a Gate the automa holds, or for branching off the automa\u2019s Scribes.'],
-    ['connected', 'The human connected a Wall and a Gate, and the automa owns that Wall or that Gate', 'Log it only then: the automa gains the connection reward too.'],
-    ['youFilled', 'The human filled a Temple Sector', 'The automa gains Silver for its Levites, and perhaps 2VP.']];
+  var YOURS = [['paid', 'The human paid the automa Silver', 'A Gatekeeper fee at a Gate the automa holds, or for branching off the automa\u2019s Scribes.', 'solo/ev-paid'],
+    ['connected', 'The human connected a Wall and a Gate, and the automa owns that Wall or that Gate', 'Log it only then: the automa gains the connection reward too.', 'solo/ev-connected'],
+    ['youFilled', 'The human filled a Temple Sector', 'The automa gains Silver for its Levites, and perhaps 2VP.', 'solo/ev-filled']];
   // Shown once when a game starts: what to log on the human's turns.
   function showReminder() {
     tileDlg('Remember the human\u2019s turns', '<p>On each <b>Human turn</b> step, log when the human:</p>' +
@@ -707,18 +713,22 @@
         showAutomaCorners(); return true;
       case 'reminder': showReminder(); return true;
       case 'human':
-        store.human = turnKey(S.g); done(false);
+        store.human = turnKey(S.g); store.hdone = null; done(false);
         var hp = document.getElementById('solo-human');
         if (hp) hp.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         return true;
       case 'tab-play': case 'tab-new':
         store.tab = d.solo.slice(4); okNew = false; done(false); window.scrollTo(0, 0); return true;
-      case 'go': L.start(S, L.next(S).kind); done(); if (!S.pending) window.scrollTo(0, 0); return true;
+      case 'hdone': store.hdone = turnKey(S.g); done(false); return true;
+      case 'go': store.hdone = null; L.start(S, L.next(S).kind); done(); if (!S.pending) window.scrollTo(0, 0); return true;
       case 'tiles': L.answer(S, tiles || S.pending.res.question.grid); done(); return true;
       case 'templeok': L.answer(S, temple || S.pending.res.question.temple); done(); return true;
       case 'ticks': L.answer(S, picked.slice()); done(); return true;
       case 'back': L.back(S); done(); return true;
-      case 'undo': L.undo(S); done(false); return true;
+      case 'undo':
+        // Straight after Finished human turn, Undo goes back to the turn itself.
+        if (store.hdone) store.hdone = null; else L.undo(S);
+        done(false); return true;
       case 'explain':
         var wrap = document.querySelector('.cardwrap'), on = wrap.classList.toggle('is-explained');
         wrap.querySelector('.cardwrap-q').setAttribute('aria-pressed', on);
@@ -729,7 +739,7 @@
     return false;
   }
 
-  window.EN_SOLO = { html: html, click: click, side: function () { return store.side; }, setSide: function (s) { store.side = s; save(); }, hasGame: inProgress,
+  window.EN_SOLO = { html: html, click: click, colour: colourOf, side: function () { return store.side; }, setSide: function (s) { store.side = s; save(); }, hasGame: inProgress,
     setting: function () { return !!store.setting && !store.S; },      // Start solo game was pressed and Setup is not finished
     // A solo game or its Setup is under way. any: or one that is over (its Log can still be read).
     started: function (any) { return inProgress() || (!!store.setting && !store.S) || (!!any && !!store.S); },
